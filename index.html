@@ -1,0 +1,1345 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+#productRows td:first-child{white-space:normal;min-width:150px}
+#productRows td,#salesRows td,#lowRows td{padding:.6rem .5rem}
+#scanVideo{background:#101810}
+@media(max-width:560px){.tblwrap table{font-size:.78rem}.tblwrap th,.tblwrap td{padding:.45rem .35rem}}
+
+.catalog-suggestions{display:grid;grid-template-columns:1fr;gap:.45rem;margin-top:.65rem}
+.catalog-option{display:flex;align-items:center;justify-content:space-between;gap:.7rem;width:100%;min-height:58px;padding:.7rem .85rem;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
+.catalog-option:active{transform:scale(.99);border-color:var(--leaf);background:var(--soft)}
+.catalog-option-main{display:flex;flex-direction:column;gap:.18rem;min-width:0}
+.catalog-option-main strong{font-size:.92rem;font-weight:700;line-height:1.25}
+.catalog-option-main small{font-size:.72rem;color:var(--muted);line-height:1.3;overflow-wrap:anywhere}
+.catalog-option-price{flex-shrink:0;font-size:.84rem;font-weight:800;color:var(--leaf);text-align:right}
+.catalog-hint{padding:.75rem .85rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.82rem;background:var(--soft)}
+@media(min-width:760px){.catalog-suggestions{grid-template-columns:1fr 1fr}}
+
+</style></head><body>
+<title>RP Provisions and Organics — Counter Hub</title>
+<meta name="claude:search" content="Counter calculator hub for RP Provisions and Organics, a departmental store. Has a billing counter with GST and change that saves the bill as a PDF, handles exchanges and returns, weight to price, GST calculator, discounts and offers, margin, pack price comparison and a keypad calculator. Looks like a clean point-of-sale helper in green and turmeric.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky tab strip over one working panel; billing is a two-column workspace with a live summary beside the lines. */
+:root{
+  --bg:#F1F5EE; --surface:#FFFFFF; --ink:#16251B; --muted:#5B6C60; --line:#D6E0D2; --soft:#E7EEE3;
+  --leaf:#1E5A3A; --on-leaf:#FFFFFF; --gold:#B47A06; --gold-soft:#FBEFCF; --chili:#B3352A;
+  --head-bg:#16402A; --head-ink:#F3F7EF; --head-mute:#B9CDBE; --head-gold:#F2BE45;
+  --shadow:0 1px 2px rgba(22,37,27,.06),0 8px 22px rgba(22,37,27,.06);
+  --r:14px;
+  --display:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1912; --surface:#16251B; --ink:#E7F0E4; --muted:#9BAEA0; --line:#2A3C30; --soft:#1C2E22;
+  --leaf:#5CBF8A; --on-leaf:#0A1A10; --gold:#F0B83A; --gold-soft:#2C2711; --chili:#F27F70;
+  --head-bg:#12261A; --head-ink:#E7F0E4; --head-mute:#9BAEA0; --head-gold:#F0B83A;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25); color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0E1912; --surface:#16251B; --ink:#E7F0E4; --muted:#9BAEA0; --line:#2A3C30; --soft:#1C2E22;
+  --leaf:#5CBF8A; --on-leaf:#0A1A10; --gold:#F0B83A; --gold-soft:#2C2711; --chili:#F27F70;
+  --head-bg:#12261A; --head-ink:#E7F0E4; --head-mute:#9BAEA0; --head-gold:#F0B83A;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25); color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num,.tnum{font-variant-numeric:tabular-nums}
+
+/* header */
+.head{background:var(--head-bg);color:var(--head-ink)}
+.head .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block:1.3rem 1.1rem}
+.brand small{display:block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--head-gold);font-weight:600}
+.brand h1{margin:.15rem 0 0;font:800 clamp(1.35rem,4.6vw,2rem)/1.05 var(--display);letter-spacing:-.01em;text-wrap:balance}
+.stamp{font-size:.82rem;color:var(--head-mute);text-align:right}
+.stamp b{display:block;color:var(--head-ink);font-weight:600;font-size:.95rem}
+
+/* tabs */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:.4rem;overflow-x:auto;padding-block:.6rem;scrollbar-width:none}
+.tabs .wrap::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.5rem 1rem;font-weight:600;font-size:.9rem;cursor:pointer;white-space:nowrap;min-height:40px}
+.tab[aria-selected="true"]{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
+:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+
+main.wrap{padding-block:1.2rem 3rem}
+.panel[hidden]{display:none}
+.ptitle{font:800 1.35rem/1.15 var(--display);margin:0 0 .25rem;letter-spacing:-.01em}
+.psub{color:var(--muted);margin:0 0 1rem;max-width:62ch}
+
+/* building blocks */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:1rem;box-shadow:var(--shadow)}
+.card h3{font:700 1rem/1.2 var(--display);margin:0 0 .75rem;letter-spacing:0}
+.grid{display:grid;gap:1rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.fields{display:grid;gap:.65rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.f{min-width:0}
+.f>label,.lbl{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-bottom:.25rem;letter-spacing:.02em}
+input,select{width:100%;min-width:0;height:44px;padding:0 .7rem;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input:focus,select:focus{border-color:var(--leaf)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:.4rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:0 1rem;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
+.btn.sm{min-height:36px;padding:0 .75rem;font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{min-height:36px;padding:0 .8rem;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:.86rem;font-weight:500;cursor:pointer}
+.chip:hover{border-color:var(--leaf)}
+.chip[aria-pressed="true"]{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.4rem 0}
+.row+.row{border-top:1px dashed var(--line)}
+.row span:first-child{color:var(--muted)}
+.row b{font-weight:600}
+.big{border-radius:12px;background:var(--head-bg);color:var(--head-ink);padding:.9rem 1rem;margin-bottom:.8rem}
+.big small{display:block;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--head-gold);font-weight:600}
+.big b{display:block;font:800 clamp(1.9rem,7vw,2.6rem)/1.1 var(--display);margin-top:.15rem;letter-spacing:-.01em}
+.big em{display:block;font-style:normal;font-size:.82rem;color:var(--head-mute);margin-top:.1rem}
+.good{color:var(--leaf);font-weight:700}
+.warn{color:var(--chili);font-weight:600}
+.note{font-size:.82rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .5rem;border-radius:999px;background:var(--gold-soft);color:var(--gold)}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:right;padding:.4rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+
+/* billing */
+.bill{display:grid;gap:1rem;align-items:start;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.bill{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px)}}
+.lines{display:grid;gap:.6rem;margin:.8rem 0}
+.line{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.55rem;padding:.8rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.line .name{grid-column:span 5}
+.line .x{grid-column:span 1;align-self:end;justify-self:end;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--chili);font-size:1.2rem;line-height:1}
+.line .qty,.line .rate{grid-column:span 3}
+.line .gst,.line .disc{grid-column:span 2}
+.line .amt{grid-column:span 2;text-align:right;align-self:end;padding-bottom:.55rem}
+.line .amt span{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
+.line .amt b{font:700 1.05rem var(--display);font-variant-numeric:tabular-nums}
+.empty{padding:1.4rem;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.opts{display:grid;gap:.65rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end;margin-top:.4rem}
+.exbox{margin-top:1rem;padding-top:.8rem;border-top:1px dashed var(--line)}
+#retLines .line{background:var(--gold-soft)}
+.sw{display:flex;align-items:center;gap:.6rem;min-height:44px;font-weight:500}
+.sw input{width:20px;height:20px;accent-color:var(--leaf)}
+.den{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
+.den span{background:var(--soft);border-radius:8px;padding:.25rem .55rem;font-size:.84rem;font-variant-numeric:tabular-nums}
+.totalbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--head-bg);color:var(--head-ink);justify-content:space-between;align-items:center;padding:.7rem max(16px,env(safe-area-inset-right,0px)) calc(.7rem + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.totalbar span{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--head-gold);font-weight:600}
+.totalbar b{font:800 1.5rem var(--display);font-variant-numeric:tabular-nums}
+body[data-tab="billing"] .totalbar{display:flex}
+@media (min-width:900px){body[data-tab="billing"] .totalbar{display:none}}
+body[data-tab="billing"] main.wrap{padding-bottom:6rem}
+@media (min-width:900px){body[data-tab="billing"] main.wrap{padding-bottom:3rem}}
+textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radius:10px;padding:.6rem;background:var(--surface);font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;margin-top:.6rem}
+
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.45rem}
+.ladder div{background:var(--soft);border-radius:10px;padding:.5rem .6rem}
+.ladder small{display:block;color:var(--muted);font-size:.74rem}
+.ladder b{font-variant-numeric:tabular-nums}
+
+/* compare */
+.cmp{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.cmp .card.best{border-color:var(--leaf);box-shadow:0 0 0 2px var(--leaf)}
+
+/* keypad */
+.calc{max-width:380px;margin:0 auto}
+.screen{background:var(--head-bg);color:var(--head-ink);border-radius:12px;padding:.8rem 1rem;margin-bottom:.7rem;text-align:right;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end}
+.screen .ex{font-size:.95rem;color:var(--head-mute);min-height:1.3em;overflow-wrap:anywhere}
+.screen .rs{font:800 2.2rem/1.15 var(--display);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.keys button{height:58px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font:600 1.25rem var(--body);cursor:pointer}
+.keys button.op{background:var(--soft)}
+.keys button.eq{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf)}
+.keys button.clr{color:var(--chili)}
+.hist{margin-top:1rem;display:grid;gap:.3rem}
+.hist button{display:flex;justify-content:space-between;gap:1rem;border:0;background:none;padding:.35rem .2rem;border-bottom:1px dashed var(--line);cursor:pointer;text-align:left;font-variant-numeric:tabular-nums}
+.hist button span:first-child{color:var(--muted);overflow-wrap:anywhere}
+
+.foot{margin-top:1.4rem;color:var(--muted);font-size:.8rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="head">
+  <div class="wrap">
+    <div class="brand">
+      <small>Counter hub</small>
+      <h1>RP Provisions and Organics</h1>
+    </div>
+    <div class="stamp"><b id="clockDate">&nbsp;</b><span id="clockTime">&nbsp;</span></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Calculators">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-tab="dashboard">Dashboard</button>
+    <button class="tab" role="tab" data-tab="billing">Billing</button>
+    <button class="tab" role="tab" data-tab="products">Products &amp; stock</button>
+    <button class="tab" role="tab" data-tab="sales">Sales history</button>
+    <button class="tab" role="tab" data-tab="reports">Reports</button>
+    <button class="tab" role="tab" data-tab="weight">Weight &amp; price</button>
+    <button class="tab" role="tab" data-tab="gst">GST</button>
+    <button class="tab" role="tab" data-tab="offers">Offers</button>
+    <button class="tab" role="tab" data-tab="margin">Margin</button>
+    <button class="tab" role="tab" data-tab="compare">Compare packs</button>
+    <button class="tab" role="tab" data-tab="keypad">Keypad</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+
+<!-- DASHBOARD -->
+<section class="panel" id="dashboard" hidden>
+  <h2 class="ptitle">Store dashboard</h2>
+  <p class="psub">Live overview from sales and stock saved on this device.</p>
+  <div class="grid g3" id="dashCards"></div>
+  <div class="card" style="margin-top:1rem">
+    <h3>Quick actions</h3>
+    <div class="chips"><button class="btn pri" onclick="location.hash='billing'">Open billing</button><button class="btn" onclick="location.hash='products'">Manage products</button><button class="btn" onclick="location.hash='sales'">Sales history</button></div>
+  </div>
+  <p class="note" style="margin-top:1rem">Data is stored locally in this browser on this device. Use Export backup regularly. Clearing browser data or uninstalling the browser can erase it.</p>
+</section>
+
+<!-- PRODUCTS -->
+<section class="panel" id="products" hidden>
+  <h2 class="ptitle">Products &amp; inventory</h2>
+  <p class="psub">147 catalogue records imported from your RP barcode master. Barcode IDs are preserved exactly. Prices marked missing remain unavailable until you enter them.</p>
+  <div class="card">
+    <div class="fields">
+      <div class="f" style="grid-column:span 2"><label for="pSearch">Search name, Tamil name, SKU or barcode</label><input id="pSearch" placeholder="Search products…" autocomplete="off"></div>
+      <div class="f"><label for="pFilter">Product type</label><select id="pFilter"><option value="all">All products</option><option value="pack">Packaged</option><option value="loose">Loose</option><option value="missing">Price not entered</option><option value="low">Low stock</option></select></div>
+    </div>
+    <div class="row"><span id="pCount">147 products</span><button class="btn sm" id="exportBackup">Export backup</button></div>
+    <div class="tblwrap"><table><thead><tr><th>Product</th><th>Barcode</th><th>Type / pack</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <h3>Edit selected product</h3>
+    <div class="fields">
+      <div class="f"><label>SKU</label><input id="editSku" readonly></div>
+      <div class="f"><label>Barcode</label><input id="editBarcode" readonly></div>
+      <div class="f"><label>English name</label><input id="editName"></div>
+      <div class="f"><label>Tamil name</label><input id="editTamil"></div>
+      <div class="f"><label>Selling price (₹)</label><input id="editPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
+      <div class="f"><label>Purchase cost (₹)</label><input id="editCost" type="number" min="0" step=".01" inputmode="decimal" placeholder="Optional"></div>
+      <div class="f"><label>Stock quantity</label><input id="editStock" type="number" min="0" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Stock unit</label><input id="editStockUnit" placeholder="piece / kg / g"></div>
+      <div class="f"><label>GST rate (%)</label><input id="editGst" type="number" min="0" step="any" value="0"></div>
+    </div>
+    <div class="chips" style="margin-top:.8rem"><button class="btn pri" id="saveProduct">Save product</button><span class="note" id="editStatus">Choose Edit from a product row.</span></div>
+  </div>
+</section>
+
+<!-- SALES -->
+<section class="panel" id="sales" hidden>
+  <h2 class="ptitle">Sales &amp; transactions</h2>
+  <p class="psub">Completed sales are saved on this device. A sale is recorded only when you tap Complete sale in Billing.</p>
+  <div class="card">
+    <div class="row"><b id="salesCount">0 transactions</b><button class="btn sm" id="salesCsv">Export CSV</button></div>
+    <div class="tblwrap"><table><thead><tr><th>Bill</th><th>Date / time</th><th>Items</th><th>Payment</th><th>Total</th></tr></thead><tbody id="salesRows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- REPORTS -->
+<section class="panel" id="reports" hidden>
+  <h2 class="ptitle">Reports</h2>
+  <p class="psub">Sales totals are calculated from completed transactions saved on this device.</p>
+  <div class="grid g3" id="reportCards"></div>
+  <div class="card" style="margin-top:1rem"><h3>Stock watch</h3><div class="tblwrap"><table><thead><tr><th>Product</th><th>Barcode</th><th>Stock</th><th>Price</th></tr></thead><tbody id="lowRows"></tbody></table></div></div>
+</section>
+
+<!-- BILLING -->
+<section class="panel" id="billing">
+  <h2 class="ptitle">Billing counter</h2>
+  <p class="psub">Search by English name, Tamil name, SKU or barcode. Suggestions appear from your product master as soon as you type the first letter.</p>
+  <div class="bill">
+    <div class="card">
+      <h3>Product lookup &amp; barcode scan</h3>
+      <div class="fields">
+        <div class="f" style="grid-column:span 2"><label for="billSearch">Search product (English / Tamil / SKU)</label><input id="billSearch" placeholder="Type one letter to search products…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="f"><label for="barcodeInput">Scan / enter barcode</label><input id="barcodeInput" placeholder="RP000001" autocomplete="off"></div>
+      </div>
+      <div class="chips" id="catalog"></div>
+      <div class="chips" style="margin-top:.5rem"><button class="btn" id="startScan">Open camera scanner</button><button class="btn" id="stopScan" hidden>Stop camera</button><span class="note" id="scanStatus">Camera support depends on Android browser and HTTPS permission.</span></div>
+      <video id="scanVideo" playsinline muted hidden style="width:100%;max-width:360px;border-radius:12px;margin-top:.6rem"></video>
+      <div class="note" id="catalogCount"></div>
+      <div class="lines" id="lines"></div>
+      <div class="chips"><button class="btn pri" id="addLine">+ Add item</button><button class="btn" id="clearBill">Clear bill</button></div>
+      <div class="exbox">
+        <label class="sw"><input type="checkbox" id="exOn"> Customer is returning items (exchange)</label>
+        <div id="exPanel" hidden>
+          <p class="note" style="margin:.2rem 0 .6rem">Enter each returned item at the rate and GST the customer paid. Its value is taken off the new bill. If the new items cost less, the difference is given back.</p>
+          <div class="chips" id="retCatalog"></div>
+          <div class="lines" id="retLines"></div>
+          <div class="chips"><button class="btn" id="addRet">+ Add returned item</button></div>
+          <div class="f" style="margin-top:.7rem"><label for="retReason">Reason for return (optional)</label><input id="retReason" maxlength="80" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="opts">
+        <label class="sw"><input type="checkbox" id="incl" checked> Rates already include GST</label>
+        <div class="f"><label for="bdVal">Discount on whole bill</label>
+          <div class="pair"><input id="bdVal" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><select id="bdType" aria-label="Discount type"><option value="pct">%</option><option value="flat">₹</option></select></div></div>
+      </div>
+      <div class="opts"><div class="f"><label for="cust">Customer name (optional)</label><input id="cust" maxlength="60" autocomplete="off"></div><div class="f"><label for="billno">Bill number (optional)</label><input id="billno" maxlength="20" autocomplete="off"></div></div>
+      <datalist id="gstlist"><option value="0"><option value="5"><option value="18"><option value="40"></datalist>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="big"><small id="grandL">Amount to pay</small><b id="grand">₹0</b><em id="grandSub">&nbsp;</em></div>
+        <div id="sumRows"></div>
+        <div class="tblwrap" id="slabWrap" style="margin-top:.6rem"></div>
+        <div id="recvBox">
+        <h3 style="margin-top:1rem">Cash received</h3>
+        <div class="f"><label for="recv">Amount given by customer (₹)</label><input id="recv" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+        <div class="chips" style="margin-top:.5rem" id="recvChips"></div>
+        </div>
+        <div class="row" style="margin-top:.4rem"><span id="chgLabel">Change to return</span><b id="chg" class="tnum">₹0.00</b></div>
+        <div class="den" id="den"></div>
+        <div class="f" style="margin-top:.8rem"><label for="paymentMode">Payment method</label><select id="paymentMode"><option>Cash</option><option>UPI</option><option>Card</option><option>Split / Other</option></select></div>
+        <div class="chips" style="margin-top:.8rem"><button class="btn pri" id="completeSale">Complete sale &amp; save</button><button class="btn" id="savePdf">Save as PDF</button><button class="btn" id="copyBill">Copy text</button></div>
+        <textarea class="share" id="billText" hidden readonly aria-label="Bill text"></textarea>
+        <div class="note" id="toast" role="status" style="margin-top:.5rem;min-height:1.2em"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WEIGHT -->
+<section class="panel" id="weight" hidden>
+  <h2 class="ptitle">Weight and price</h2>
+  <p class="psub">Set the rate once. Get the price for any weight, or the weight for any amount, plus a ready price ladder for loose items.</p>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="fields">
+      <div class="f"><label for="wRate">Rate (₹)</label><input id="wRate" type="number" inputmode="decimal" step="any" min="0" value="172"></div>
+      <div class="f"><label for="wFam">Sold by</label><select id="wFam"><option value="kg">per kg</option><option value="L">per litre</option></select></div>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Weight to price</h3>
+      <div class="f"><label for="wQty" id="wQtyL">Weight</label><div class="pair"><input id="wQty" type="number" inputmode="decimal" step="any" min="0" value="750"><select id="wQtyU" aria-label="Unit"></select></div></div>
+      <div class="big" style="margin:.8rem 0 0"><small>Price</small><b id="wPrice">₹0</b></div>
+    </div>
+    <div class="card"><h3>Amount to weight</h3>
+      <div class="f"><label for="wAmt">Customer pays (₹)</label><input id="wAmt" type="number" inputmode="decimal" step="any" min="0" value="100"></div>
+      <div class="big" style="margin:.8rem 0 0"><small id="wGetL">Gets</small><b id="wGet">0 g</b></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem"><h3>Price ladder</h3><div class="ladder" id="ladder"></div></div>
+</section>
+
+<!-- GST -->
+<section class="panel" id="gst" hidden>
+  <h2 class="ptitle">GST calculator</h2>
+  <p class="psub">Add GST to a price, or take it out of a price that already has it.</p>
+  <div class="grid g2">
+    <div class="card">
+      <div class="fields">
+        <div class="f"><label for="gAmt">Amount (₹)</label><input id="gAmt" type="number" inputmode="decimal" step="any" min="0" value="1000"></div>
+        <div class="f"><label for="gRate">GST rate (%)</label><input id="gRate" type="number" inputmode="decimal" step="any" min="0" value="5" list="gstlist"></div>
+      </div>
+      <div class="chips" style="margin:.7rem 0" id="gChips"></div>
+      <div class="chips" id="gMode">
+        <button class="chip" data-m="add" aria-pressed="true">Add GST to price</button>
+        <button class="chip" data-m="take" aria-pressed="false">Price includes GST</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="big"><small id="gTotL">Total with GST</small><b id="gTot">₹0</b></div>
+      <div class="row"><span>Price before GST</span><b id="gBase" class="tnum"></b></div>
+      <div class="row"><span>CGST</span><b id="gC" class="tnum"></b></div>
+      <div class="row"><span>SGST</span><b id="gS" class="tnum"></b></div>
+      <div class="row"><span>IGST (other state)</span><b id="gI" class="tnum"></b></div>
+    </div>
+  </div>
+  <p class="foot">Check the correct GST rate for each product before billing. Rates change, so keep your own rate list handy.</p>
+</section>
+
+<!-- OFFERS -->
+<section class="panel" id="offers" hidden>
+  <h2 class="ptitle">Offers and discounts</h2>
+  <p class="psub">Work out the real price after a discount, stacked discounts, or a buy-and-get-free offer.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Price after discounts</h3>
+      <div class="fields">
+        <div class="f"><label for="oMrp">MRP / price (₹)</label><input id="oMrp" type="number" inputmode="decimal" step="any" min="0" value="250"></div>
+        <div class="f"><label for="oQty">Quantity</label><input id="oQty" type="number" inputmode="decimal" step="any" min="0" value="2"></div>
+        <div class="f"><label for="oD1">First discount (%)</label><input id="oD1" type="number" inputmode="decimal" step="any" min="0" value="10"></div>
+        <div class="f"><label for="oD2">Second discount (%)</label><input id="oD2" type="number" inputmode="decimal" step="any" min="0" value="5"></div>
+        <div class="f"><label for="oFlat">Then flat off (₹)</label><input id="oFlat" type="number" inputmode="decimal" step="any" min="0" value="0"></div>
+      </div>
+      <div class="big" style="margin:.9rem 0 .5rem"><small>Customer pays</small><b id="oPay">₹0</b><em id="oPayS">&nbsp;</em></div>
+      <div class="row"><span>Price per unit now</span><b id="oUnit" class="tnum"></b></div>
+      <div class="row"><span>Saved per unit</span><b id="oSave" class="tnum good"></b></div>
+      <div class="row"><span>Total saved</span><b id="oSaveT" class="tnum good"></b></div>
+      <div class="row"><span>Effective discount</span><b id="oEff" class="tnum"></b></div>
+    </div>
+    <div class="card"><h3>Buy some, get some free</h3>
+      <div class="fields">
+        <div class="f"><label for="bPrice">Price per unit (₹)</label><input id="bPrice" type="number" inputmode="decimal" step="any" min="0" value="60"></div>
+        <div class="f"><label for="bBuy">Buy</label><input id="bBuy" type="number" inputmode="decimal" step="any" min="1" value="2"></div>
+        <div class="f"><label for="bGet">Get free</label><input id="bGet" type="number" inputmode="decimal" step="any" min="0" value="1"></div>
+      </div>
+      <div class="big" style="margin:.9rem 0 .5rem"><small>Effective price per unit</small><b id="bEff">₹0</b></div>
+      <div class="row"><span>Customer pays for</span><b id="bPay" class="tnum"></b></div>
+      <div class="row"><span>Customer takes home</span><b id="bTake" class="tnum"></b></div>
+      <div class="row"><span>Same as a discount of</span><b id="bPct" class="tnum good"></b></div>
+    </div>
+  </div>
+</section>
+
+<!-- MARGIN -->
+<section class="panel" id="margin" hidden>
+  <h2 class="ptitle">Margin and markup</h2>
+  <p class="psub">Margin is profit as a share of the selling price. Markup is profit as a share of the cost.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Profit on a sale</h3>
+      <div class="fields">
+        <div class="f"><label for="mCost">Cost price (₹)</label><input id="mCost" type="number" inputmode="decimal" step="any" min="0" value="140"></div>
+        <div class="f"><label for="mSell">Selling price (₹)</label><input id="mSell" type="number" inputmode="decimal" step="any" min="0" value="172"></div>
+        <div class="f"><label for="mQty">Quantity sold</label><input id="mQty" type="number" inputmode="decimal" step="any" min="0" value="50"></div>
+      </div>
+      <div class="big" style="margin:.9rem 0 .5rem"><small>Margin</small><b id="mMargin">0%</b><em id="mMarkup">&nbsp;</em></div>
+      <div class="row"><span>Profit per unit</span><b id="mPU" class="tnum"></b></div>
+      <div class="row"><span>Total profit</span><b id="mPT" class="tnum"></b></div>
+      <div class="row"><span>Total sales</span><b id="mSales" class="tnum"></b></div>
+    </div>
+    <div class="card"><h3>Set the selling price</h3>
+      <p class="note" style="margin-top:0">Uses the cost price on the left.</p>
+      <div class="fields">
+        <div class="f"><label for="tMargin">Margin you want (%)</label><input id="tMargin" type="number" inputmode="decimal" step="any" min="0" value="20"></div>
+        <div class="f"><label for="tMarkup">Or markup you want (%)</label><input id="tMarkup" type="number" inputmode="decimal" step="any" min="0" value="25"></div>
+      </div>
+      <div class="row" style="margin-top:.7rem"><span>Sell at for that margin</span><b id="tPriceM" class="tnum"></b></div>
+      <div class="row"><span>Sell at for that markup</span><b id="tPriceK" class="tnum"></b></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section class="panel" id="compare" hidden>
+  <h2 class="ptitle">Compare packs</h2>
+  <p class="psub">Enter pack size and price for up to three products. The cheapest per kg, litre or piece is marked. Values shown are examples.</p>
+  <div class="cmp" id="cmpIn"></div>
+  <p class="note" id="cmpWarn" style="margin-top:.8rem"></p>
+</section>
+
+<!-- KEYPAD -->
+<section class="panel" id="keypad" hidden>
+  <h2 class="ptitle">Keypad</h2>
+  <p class="psub">A plain counter calculator. Percent works like a shop calculator: 200 + 10% gives 220.</p>
+  <div class="calc">
+    <div class="screen"><div class="ex" id="kEx"></div><div class="rs" id="kRs">0</div></div>
+    <div class="keys" id="keys"></div>
+    <div class="hist" id="hist"></div>
+  </div>
+</section>
+
+<p class="foot">RP Provisions and Organics. Calculations are for counter use. Always confirm the final bill before payment.</p>
+</main>
+
+<div class="totalbar" aria-hidden="true"><span id="tbarL">Amount to pay</span><b id="tbar">₹0</b></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var nf2=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+var nf0=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+function inr(n){return '₹'+nf2.format(isFinite(n)?n:0)}
+function inr0(n){return '₹'+nf0.format(isFinite(n)?n:0)}
+function num(v){var n=parseFloat(v);return isFinite(n)&&n>0?n:0}
+function trim(n,d){return String(+(+n).toFixed(d==null?3:d))}
+function pct(n){return isFinite(n)?trim(n,2)+'%':'-'}
+function on(id,fn){ $$(id).forEach(function(el){el.addEventListener('input',fn);el.addEventListener('change',fn)}); }
+function sum(a,k){return a.reduce(function(t,x){return t+x[k]},0)}
+
+/* clock */
+function tick(){
+  var d=new Date();
+  $('#clockDate').textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  $('#clockTime').textContent=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+tick(); setInterval(tick,30000);
+
+/* tabs */
+var tabs=$$('.tab'), panels=$$('.panel');
+function show(id){
+  if(!panels.some(function(p){return p.id===id})) id='billing';
+  tabs.forEach(function(t){var o=t.dataset.tab===id;t.setAttribute('aria-selected',o?'true':'false');t.tabIndex=o?0:-1; if(o&&t.scrollIntoView){try{t.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}});
+  panels.forEach(function(p){p.hidden=p.id!==id});
+  document.body.dataset.tab=id;
+}
+tabs.forEach(function(t){t.addEventListener('click',function(){ if(location.hash.slice(1)===t.dataset.tab){show(t.dataset.tab)} else {location.hash=t.dataset.tab} })});
+window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
+show(location.hash.slice(1));
+
+/* ===== BILLING ===== */
+var UNITS={kg:{f:1,r:'kg'},g:{f:.001,r:'kg'},pc:{f:1,r:'piece'},L:{f:1,r:'L'},ml:{f:.001,r:'L'}};
+var CATALOG=[
+  {n:'Toor dal',u:'kg',r:172,g:5},{n:'Sona masuri rice',u:'kg',r:68,g:5},{n:'Groundnut oil, cold-pressed',u:'L',r:320,g:5},
+  {n:'Desi ghee',u:'kg',r:640,g:5},{n:'Jaggery',u:'kg',r:90,g:5},{n:'Foxtail millet',u:'kg',r:85,g:5},
+  {n:'Wild honey',u:'kg',r:420,g:5},{n:'Turmeric powder',u:'kg',r:260,g:5},{n:'Farm eggs',u:'pc',r:8,g:0},{n:'Fresh vegetables',u:'kg',r:60,g:0}
+];
+var seq=0, state={rows:[],ret:[]};
+function newRow(o){seq++;return {id:seq,name:o.n||'',qty:o.q==null?'':o.q,unit:o.u||'kg',rate:o.r==null?'':o.r,gst:o.g==null?5:o.g,disc:o.d||0}}
+var linesEl=$('#lines');
+
+function buildRow(r){
+  var d=document.createElement('div'); d.className='line'; d.dataset.id=r.id;
+  d.innerHTML='<div class="f name"><label>Item</label><input data-k="name" placeholder="Item name"></div>'+
+  '<button class="x" aria-label="Remove item" title="Remove">&times;</button>'+
+  '<div class="f qty"><label>Quantity</label><div class="pair"><input data-k="qty" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><select data-k="unit" aria-label="Unit"><option>kg</option><option>g</option><option>pc</option><option>L</option><option>ml</option></select></div></div>'+
+  '<div class="f rate"><label>Rate per <span class="ru"></span> (₹)</label><input data-k="rate" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>'+
+  '<div class="f gst"><label>GST %</label><input data-k="gst" type="number" inputmode="decimal" step="any" min="0" list="gstlist"></div>'+
+  '<div class="f disc"><label>Disc %</label><input data-k="disc" type="number" inputmode="decimal" step="any" min="0"></div>'+
+  '<div class="amt"><span>Amount</span><b class="amtv">₹0.00</b></div>';
+  $$('[data-k]',d).forEach(function(el){el.value=r[el.dataset.k]});
+  $('.ru',d).textContent=UNITS[r.unit].r;
+  return d;
+}
+function renderLines(){
+  linesEl.innerHTML='';
+  if(!state.rows.length){var e=document.createElement('div');e.className='empty';e.textContent='No items yet. Tap a product above or add an item.';linesEl.appendChild(e)}
+  state.rows.forEach(function(r){linesEl.appendChild(buildRow(r))});
+  calc();
+}
+linesEl.addEventListener('input',function(e){
+  var el=e.target, line=el.closest('.line'); if(!line||!el.dataset.k) return;
+  var r=state.rows.filter(function(x){return String(x.id)===line.dataset.id})[0]; if(!r) return;
+  r[el.dataset.k]=el.value;
+  if(el.dataset.k==='unit') $('.ru',line).textContent=UNITS[r.unit].r;
+  calc();
+});
+linesEl.addEventListener('change',function(e){ if(e.target.dataset.k==='unit'){var line=e.target.closest('.line');var r=state.rows.filter(function(x){return String(x.id)===line.dataset.id})[0]; if(r){r.unit=e.target.value;$('.ru',line).textContent=UNITS[r.unit].r;calc()}}});
+linesEl.addEventListener('click',function(e){
+  var b=e.target.closest('.x'); if(!b) return;
+  var id=b.closest('.line').dataset.id;
+  state.rows=state.rows.filter(function(x){return String(x.id)!==id}); renderLines();
+});
+var cat=$('#catalog');
+CATALOG.forEach(function(c){
+  var b=document.createElement('button'); b.className='chip'; b.textContent=c.n;
+  b.addEventListener('click',function(){
+    state.rows.push(newRow({n:c.n,u:c.u,r:c.r,g:c.g,q:1})); renderLines();
+    var last=linesEl.lastElementChild; if(last){var q=$('[data-k=qty]',last); if(q){q.focus();q.select()}}
+  });
+  cat.appendChild(b);
+});
+$('#addLine').addEventListener('click',function(){state.rows.push(newRow({u:'kg'}));renderLines();var l=linesEl.lastElementChild;if(l){$('[data-k=name]',l).focus()}});
+$('#clearBill').addEventListener('click',function(){state.rows=[];state.ret=[];$('#exOn').checked=false;$('#exPanel').hidden=true;$('#retReason').value='';$('#bdVal').value='';$('#recv').value='';renderRet();renderLines()});
+
+/* exchange / returned items */
+var retEl=$('#retLines');
+function buildRet(r){var d=buildRow(r);$('.amt span',d).textContent='Credit';return d}
+function renderRet(){
+  retEl.innerHTML='';
+  if(!state.ret.length){var e=document.createElement('div');e.className='empty';e.textContent='No returned items yet. Tap a product above or add one.';retEl.appendChild(e)}
+  state.ret.forEach(function(r){retEl.appendChild(buildRet(r))});
+  calc();
+}
+function retFind(line){return state.ret.filter(function(x){return String(x.id)===line.dataset.id})[0]}
+retEl.addEventListener('input',function(e){
+  var el=e.target, line=el.closest('.line'); if(!line||!el.dataset.k) return;
+  var r=retFind(line); if(!r) return;
+  r[el.dataset.k]=el.value;
+  if(el.dataset.k==='unit') $('.ru',line).textContent=UNITS[r.unit].r;
+  calc();
+});
+retEl.addEventListener('change',function(e){ if(e.target.dataset.k==='unit'){var line=e.target.closest('.line');var r=retFind(line); if(r){r.unit=e.target.value;$('.ru',line).textContent=UNITS[r.unit].r;calc()}}});
+retEl.addEventListener('click',function(e){
+  var b=e.target.closest('.x'); if(!b) return;
+  var id=b.closest('.line').dataset.id;
+  state.ret=state.ret.filter(function(x){return String(x.id)!==id}); renderRet();
+});
+CATALOG.forEach(function(c){
+  var b=document.createElement('button'); b.className='chip'; b.textContent=c.n;
+  b.addEventListener('click',function(){
+    state.ret.push(newRow({n:c.n,u:c.u,r:c.r,g:c.g,q:1})); renderRet();
+    var last=retEl.lastElementChild; if(last){var q=$('[data-k=qty]',last); if(q){q.focus();q.select()}}
+  });
+  $('#retCatalog').appendChild(b);
+});
+$('#addRet').addEventListener('click',function(){state.ret.push(newRow({u:'kg'}));renderRet();var l=retEl.lastElementChild;if(l){$('[data-k=name]',l).focus()}});
+function onEx(){ $('#exPanel').hidden=!$('#exOn').checked; if($('#exOn').checked) renderRet(); else calc(); }
+
+var lastBill=null;
+function calc(){
+  var incl=$('#incl').checked;
+  var rows=state.rows.map(function(r){
+    var gross=num(r.qty)*UNITS[r.unit].f*num(r.rate);
+    var ld=gross*Math.min(num(r.disc),100)/100;
+    return {r:r,gross:gross,ld:ld,net:gross-ld};
+  });
+  var sub=sum(rows,'gross'), ldT=sum(rows,'ld'), netSum=sum(rows,'net');
+  var bv=num($('#bdVal').value);
+  var bd=$('#bdType').value==='pct'?netSum*Math.min(bv,100)/100:Math.min(bv,netSum);
+  var slabs={}, taxableT=0, taxT=0, total=0;
+  rows.forEach(function(x){
+    var pay=x.net-(netSum?bd*x.net/netSum:0);
+    var g=num(x.r.gst)/100;
+    var taxable=incl?pay/(1+g):pay;
+    var tax=incl?pay-taxable:pay*g;
+    var k=String(num(x.r.gst));
+    slabs[k]=slabs[k]||{rate:num(x.r.gst),taxable:0,tax:0};
+    slabs[k].taxable+=taxable; slabs[k].tax+=tax;
+    taxableT+=taxable; taxT+=tax; total+=taxable+tax;
+    var el=$('.line[data-id="'+x.r.id+'"] .amtv'); if(el) el.textContent=inr(x.net);
+  });
+  var retOn=$('#exOn').checked, rrows=[], retNet=0, retTotal=0;
+  if(retOn){
+    rrows=state.ret.map(function(r){
+      var gross=num(r.qty)*UNITS[r.unit].f*num(r.rate);
+      var ld=gross*Math.min(num(r.disc),100)/100;
+      return {r:r,gross:gross,ld:ld,net:gross-ld};
+    });
+    rrows.forEach(function(x){
+      var g=num(x.r.gst)/100;
+      var taxable=incl?x.net/(1+g):x.net;
+      var tax=incl?x.net-taxable:x.net*g;
+      var k=String(num(x.r.gst));
+      slabs[k]=slabs[k]||{rate:num(x.r.gst),taxable:0,tax:0};
+      slabs[k].taxable-=taxable; slabs[k].tax-=tax;
+      taxableT-=taxable; taxT-=tax; total-=taxable+tax; retNet+=x.net; retTotal+=taxable+tax;
+      var el=$('.line[data-id="'+x.r.id+'"] .amtv'); if(el) el.textContent=inr(x.net);
+    });
+  }
+  var retCount=rrows.filter(function(x){return x.gross>0}).length;
+  var rounded=Math.round(total), ro=rounded-total;
+  var items=state.rows.filter(function(r){return num(r.qty)>0&&num(r.rate)>0}).length;
+  var refund=rounded<0, shown=Math.abs(rounded);
+  $('#grandL').textContent=refund?'Refund to customer':(retCount?(rounded===0?'Even exchange':'Customer pays (after exchange)'):'Amount to pay');
+  $('#tbarL').textContent=refund?'Refund':'Amount to pay';
+  $('#grand').textContent=inr0(shown);
+  $('#tbar').textContent=inr0(shown);
+  $('#grandSub').textContent=retCount?(items+' new, '+retCount+' returned'):(items+(items===1?' item':' items')+' on this bill');
+  var lines=[['Item total',inr(sub)]];
+  if(ldT>0.004) lines.push(['Item discounts','- '+inr(ldT)]);
+  if(bd>0.004) lines.push(['Bill discount','- '+inr(bd)]);
+  if(retCount) lines.push(['Returned items (credit)','- '+inr(retNet)]);
+  lines.push([incl?'Value before GST':'Taxable value',inr(taxableT)]);
+  lines.push(['CGST',inr(taxT/2)]); lines.push(['SGST',inr(taxT/2)]);
+  lines.push(['Round off',(ro>=0?'+ ':'- ')+inr(Math.abs(ro))]);
+  var sr=$('#sumRows'); sr.innerHTML='';
+  lines.forEach(function(l){var d=document.createElement('div');d.className='row';var a=document.createElement('span');a.textContent=l[0];var b=document.createElement('b');b.className='tnum';b.textContent=l[1];d.appendChild(a);d.appendChild(b);sr.appendChild(d)});
+  var keys=Object.keys(slabs).map(function(k){return slabs[k]}).sort(function(a,b){return a.rate-b.rate});
+  var sw=$('#slabWrap');
+  if(keys.length&&Math.abs(taxT)>0.004){
+    var h='<table><thead><tr><th>GST</th><th>Taxable</th><th>CGST</th><th>SGST</th></tr></thead><tbody>';
+    keys.forEach(function(s){h+='<tr><td>'+trim(s.rate,2)+'%</td><td>'+nf2.format(s.taxable)+'</td><td>'+nf2.format(s.tax/2)+'</td><td>'+nf2.format(s.tax/2)+'</td></tr>'});
+    sw.innerHTML=h+'</tbody></table>';
+  } else sw.innerHTML='';
+  lastBill={rows:rows,sub:sub,ldT:ldT,bd:bd,taxableT:taxableT,taxT:taxT,ro:ro,rounded:rounded,items:items,incl:incl,slabs:keys,ret:rrows,retNet:retNet,retCount:retCount};
+  change();
+}
+function denoms(n){var out=[],r=Math.floor(n+1e-9);[500,200,100,50,20,10,5,2,1].forEach(function(d){var c=Math.floor(r/d);if(c){out.push([d,c]);r-=c*d}});return out}
+function change(){
+  if(!lastBill) return;
+  var rec=num($('#recv').value), due=lastBill.rounded, diff=rec-due;
+  var lab=$('#chgLabel'), chg=$('#chg'), den=$('#den'); den.innerHTML='';
+  $('#recvBox').hidden=due<=0&&!!lastBill.retCount;
+  if(due<0){ lab.textContent='Refund to give back'; chg.textContent=inr(-due); chg.className='tnum good'; denoms(-due).forEach(function(p){var s=document.createElement('span');s.textContent=p[1]+' × ₹'+p[0];den.appendChild(s)}); return }
+  if(due===0&&lastBill.retCount){ lab.textContent='Even exchange, nothing to collect'; chg.textContent=inr(0); chg.className='tnum good'; return }
+  if(!rec){lab.textContent='Change to return';chg.textContent=inr(0);chg.className='tnum';return}
+  if(diff<-0.004){lab.textContent='Still to collect';chg.textContent=inr(-diff);chg.className='tnum warn';return}
+  lab.textContent='Change to return';chg.textContent=inr(diff);chg.className='tnum good';
+  denoms(diff).forEach(function(p){var s=document.createElement('span');s.textContent=p[1]+' × ₹'+p[0];den.appendChild(s)});
+  var paise=diff-Math.floor(diff+1e-9); if(paise>0.004){var s=document.createElement('span');s.textContent='+ '+Math.round(paise*100)+' paise';den.appendChild(s)}
+}
+var rc=$('#recvChips');
+[['Exact',0],['₹100',100],['₹200',200],['₹500',500],['₹2000',2000]].forEach(function(p){
+  var b=document.createElement('button');b.className='chip';b.textContent=p[0];
+  b.addEventListener('click',function(){$('#recv').value=p[1]===0?(lastBill&&lastBill.rounded>0?lastBill.rounded:''):p[1];change()});
+  rc.appendChild(b);
+});
+on('#incl',calc); on('#bdVal',calc); on('#bdType',calc); on('#recv',change); on('#exOn',onEx);
+
+function toast(m){var t=$('#toast');t.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(function(){t.textContent=''},3500)}
+$('#copyBill').addEventListener('click',function(){
+  if(!lastBill||!((lastBill.items>0)||lastBill.retCount)){toast('Add at least one item first.');return}
+  var d=new Date(), L=[];
+  L.push('RP Provisions and Organics');
+  L.push(d.toLocaleDateString('en-IN')+'  '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
+  L.push('--------------------------------');
+  lastBill.rows.forEach(function(x){ if(!x.gross) return;
+    L.push((x.r.name||'Item')+'\n  '+trim(num(x.r.qty),3)+' '+x.r.unit+' x '+nf2.format(num(x.r.rate))+'/'+UNITS[x.r.unit].r+'  =  '+nf2.format(x.net)); });
+  if(lastBill.retCount){
+    L.push('RETURNED ITEMS');
+    lastBill.ret.forEach(function(x){ if(!x.gross) return;
+      L.push((x.r.name||'Item')+'\n  '+trim(num(x.r.qty),3)+' '+x.r.unit+' x '+nf2.format(num(x.r.rate))+'/'+UNITS[x.r.unit].r+'  =  -'+nf2.format(x.net)); });
+    var rs=$('#retReason').value; if(rs) L.push('Reason: '+rs);
+  }
+  L.push('--------------------------------');
+  L.push('Item total: '+nf2.format(lastBill.sub));
+  if(lastBill.ldT>0.004) L.push('Item discounts: -'+nf2.format(lastBill.ldT));
+  if(lastBill.bd>0.004) L.push('Bill discount: -'+nf2.format(lastBill.bd));
+  if(lastBill.retCount) L.push('Returned items (credit): -'+nf2.format(lastBill.retNet));
+  L.push('CGST: '+nf2.format(lastBill.taxT/2)+'   SGST: '+nf2.format(lastBill.taxT/2));
+  L.push('Round off: '+(lastBill.ro>=0?'+':'-')+nf2.format(Math.abs(lastBill.ro)));
+  L.push((lastBill.rounded<0?'REFUND: Rs ':'TOTAL: Rs ')+nf0.format(Math.abs(lastBill.rounded)));
+  var rec=num($('#recv').value); if(rec&&lastBill.rounded>0){L.push('Received: '+nf2.format(rec)); L.push('Change: '+nf2.format(Math.max(0,rec-lastBill.rounded)))}
+  L.push('Thank you. Visit again.');
+  var text=L.join('\n'), ta=$('#billText');
+  function fallback(){ta.hidden=false;ta.value=text;ta.focus();ta.select();toast('Select and copy the bill text below.')}
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast('Bill copied.');ta.hidden=true},fallback)} else fallback() }catch(e){fallback()}
+});
+/* Start with an empty bill. */
+state.rows=[];
+renderLines();
+
+/* ===== WEIGHT & PRICE ===== */
+var famOpts={kg:[['g','g',.001],['kg','kg',1]],L:[['ml','ml',.001],['L','L',1]]};
+function weightFill(){
+  var fam=$('#wFam').value, sel=$('#wQtyU'); sel.innerHTML='';
+  famOpts[fam].forEach(function(o){var op=document.createElement('option');op.value=o[2];op.textContent=o[0];sel.appendChild(op)});
+  sel.selectedIndex=0;
+  $('#wQtyL').textContent=fam==='kg'?'Weight':'Volume';
+  $('#wGetL').textContent=fam==='kg'?'Customer gets (weight)':'Customer gets (volume)';
+}
+function fmtQty(base,fam){ // base in kg or L
+  var small=fam==='kg'?'g':'ml';
+  if(base<1) return nf0.format(Math.round(base*1000))+' '+small;
+  return trim(base,3)+' '+fam;
+}
+function weightCalc(){
+  var fam=$('#wFam').value, rate=num($('#wRate').value);
+  var base=num($('#wQty').value)*parseFloat($('#wQtyU').value);
+  $('#wPrice').textContent=inr(base*rate);
+  $('#wGet').textContent=rate?fmtQty(num($('#wAmt').value)/rate,fam):'-';
+  var steps=[.05,.1,.2,.25,.5,.75,1,1.5,2,5], h='';
+  steps.forEach(function(s){h+='<div><small>'+fmtQty(s,fam)+'</small><b>'+inr(s*rate)+'</b></div>'});
+  $('#ladder').innerHTML=h;
+}
+$('#wFam').addEventListener('change',function(){weightFill();weightCalc()});
+on('#wRate',weightCalc); on('#wQty',weightCalc); on('#wQtyU',weightCalc); on('#wAmt',weightCalc);
+weightFill(); $('#wQtyU').selectedIndex=0; weightCalc();
+
+/* ===== GST ===== */
+var gMode='add';
+function gstCalc(){
+  var a=num($('#gAmt').value), r=num($('#gRate').value)/100, base,tax,tot;
+  if(gMode==='add'){base=a;tax=a*r;tot=a+tax;$('#gTotL').textContent='Total with GST'}
+  else{tot=a;base=a/(1+r);tax=a-base;$('#gTotL').textContent='Price you pay (GST included)'}
+  $('#gTot').textContent=inr(tot);$('#gBase').textContent=inr(base);
+  $('#gC').textContent=inr(tax/2);$('#gS').textContent=inr(tax/2);$('#gI').textContent=inr(tax);
+}
+[0,5,18,40].forEach(function(v){
+  var b=document.createElement('button');b.className='chip';b.textContent=v+'%';
+  b.addEventListener('click',function(){$('#gRate').value=v;gstCalc()});$('#gChips').appendChild(b);
+});
+$$('#gMode .chip').forEach(function(b){b.addEventListener('click',function(){gMode=b.dataset.m;$$('#gMode .chip').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});gstCalc()})});
+on('#gAmt',gstCalc); on('#gRate',gstCalc); gstCalc();
+
+/* ===== OFFERS ===== */
+function offerCalc(){
+  var mrp=num($('#oMrp').value), q=num($('#oQty').value), d1=Math.min(num($('#oD1').value),100), d2=Math.min(num($('#oD2').value),100), fl=num($('#oFlat').value);
+  var unit=Math.max(0,mrp*(1-d1/100)*(1-d2/100)-fl);
+  var pay=unit*q, save=mrp-unit;
+  $('#oPay').textContent=inr(pay);
+  $('#oPayS').textContent=q?trim(q,3)+' × '+inr(unit):' ';
+  $('#oUnit').textContent=inr(unit);$('#oSave').textContent=inr(save);$('#oSaveT').textContent=inr(save*q);
+  $('#oEff').textContent=mrp?pct(save/mrp*100):'-';
+  var p=num($('#bPrice').value), buy=num($('#bBuy').value), get=num($('#bGet').value), take=buy+get;
+  $('#bEff').textContent=take?inr(p*buy/take):inr(0);
+  $('#bPay').textContent=trim(buy,3)+(buy===1?' unit':' units')+' ('+inr(p*buy)+')';
+  $('#bTake').textContent=trim(take,3)+(take===1?' unit':' units');
+  $('#bPct').textContent=take?pct(get/take*100):'-';
+}
+['#oMrp','#oQty','#oD1','#oD2','#oFlat','#bPrice','#bBuy','#bGet'].forEach(function(s){on(s,offerCalc)}); offerCalc();
+
+/* ===== MARGIN ===== */
+function marginCalc(){
+  var c=num($('#mCost').value), s=num($('#mSell').value), q=num($('#mQty').value), p=s-c;
+  var m=$('#mMargin'); m.textContent=s?pct(p/s*100):'0%'; m.style.color=p<0?'var(--chili)':'';
+  $('#mMarkup').textContent=c?'Markup '+pct(p/c*100):' ';
+  $('#mPU').textContent=inr(p);$('#mPT').textContent=inr(p*q);$('#mSales').textContent=inr(s*q);
+  var tm=Math.min(num($('#tMargin').value),99.99), tk=num($('#tMarkup').value);
+  $('#tPriceM').textContent=inr(c/(1-tm/100)); $('#tPriceK').textContent=inr(c*(1+tk/100));
+}
+['#mCost','#mSell','#mQty','#tMargin','#tMarkup'].forEach(function(s){on(s,marginCalc)}); marginCalc();
+
+/* ===== COMPARE ===== */
+var CMP=[{n:'Pack A',s:500,u:'g',p:48},{n:'Pack B',s:1,u:'kg',p:89},{n:'Pack C',s:5,u:'kg',p:430}];
+var CU={g:{f:.001,fam:'kg'},kg:{f:1,fam:'kg'},ml:{f:.001,fam:'L'},L:{f:1,fam:'L'},pc:{f:1,fam:'piece'}};
+var cmpIn=$('#cmpIn');
+CMP.forEach(function(c,i){
+  var d=document.createElement('div');d.className='card';d.dataset.i=i;
+  d.innerHTML='<div class="f"><label for="cn'+i+'">Product</label><input id="cn'+i+'" data-k="n"></div>'+
+  '<div class="fields" style="margin-top:.6rem"><div class="f"><label for="cs'+i+'">Pack size</label><div class="pair"><input id="cs'+i+'" data-k="s" type="number" inputmode="decimal" step="any" min="0"><select data-k="u" aria-label="Unit"><option>g</option><option>kg</option><option>ml</option><option>L</option><option>pc</option></select></div></div>'+
+  '<div class="f"><label for="cp'+i+'">Pack price (₹)</label><input id="cp'+i+'" data-k="p" type="number" inputmode="decimal" step="any" min="0"></div></div>'+
+  '<div class="row" style="margin-top:.7rem"><span class="lblu">Per kg</span><b class="tnum cv"></b></div><div class="cflag"></div>';
+  $$('[data-k]',d).forEach(function(el){el.value=c[el.dataset.k]});
+  cmpIn.appendChild(d);
+});
+function cmpCalc(){
+  var cards=$$('#cmpIn .card'), res=[];
+  cards.forEach(function(d,i){
+    var o={}; $$('[data-k]',d).forEach(function(el){o[el.dataset.k]=el.value});
+    var info=CU[o.u], base=num(o.s)*info.f, per=base&&num(o.p)?num(o.p)/base:0;
+    res.push({d:d,per:per,fam:info.fam,name:o.n||('Product '+(i+1))});
+  });
+  var valid=res.filter(function(r){return r.per>0});
+  var fams={}; valid.forEach(function(r){fams[r.fam]=1});
+  var one=Object.keys(fams).length<=1;
+  var best=null,worst=null;
+  if(one&&valid.length){best=valid.reduce(function(a,b){return b.per<a.per?b:a});worst=valid.reduce(function(a,b){return b.per>a.per?b:a})}
+  res.forEach(function(r){
+    r.d.classList.toggle('best',r===best&&valid.length>1);
+    $('.lblu',r.d).textContent='Per '+r.fam;
+    $('.cv',r.d).textContent=r.per?inr(r.per):'-';
+    var f=$('.cflag',r.d); f.textContent='';
+    if(one&&valid.length>1&&r.per){
+      if(r===best){f.className='cflag good';f.textContent='Cheapest per '+r.fam}
+      else {f.className='cflag note';f.textContent=pct((r.per-best.per)/best.per*100)+' dearer than '+best.name}
+    }
+  });
+  $('#cmpWarn').textContent=one?'':'These packs use different kinds of units (weight, volume, pieces), so they cannot be ranked against each other.';
+}
+on('#cmpIn input',cmpCalc); on('#cmpIn select',cmpCalc); cmpCalc();
+
+/* ===== KEYPAD ===== */
+var expr='', result='0', justEq=false, history=[];
+var KEYS=[['C','clr'],['⌫','op'],['%','op'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['00'],['0'],['.'],['=','eq']];
+var keysEl=$('#keys');
+KEYS.forEach(function(k){var b=document.createElement('button');b.textContent=k[0];if(k[1])b.className=k[1];b.dataset.v=k[0];b.setAttribute('aria-label',{'⌫':'Backspace','÷':'Divide','×':'Multiply','−':'Minus','C':'Clear','=':'Equals'}[k[0]]||k[0]);keysEl.appendChild(b)});
+function evalExpr(s){
+  var t=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  var re=/(\d+(?:\.\d+)?|\.\d+)([+\-])(\d+(?:\.\d+)?|\.\d+)%/;
+  while(re.test(t)){t=t.replace(re,function(m,a,op,b){return '('+a+op+'('+a+'*'+b+'/100))'})}
+  t=t.replace(/(\d+(?:\.\d+)?|\.\d+)%/g,'($1/100)');
+  if(!/^[0-9+\-*/().\s]+$/.test(t)) return NaN;
+  try{var v=Function('"use strict";return ('+t+')')();return typeof v==='number'?v:NaN}catch(e){return NaN}
+}
+function fmtRes(v){ if(!isFinite(v)) return 'Error'; return nf0.format(0)==='0'?String(+v.toFixed(6)).replace(/\B(?=(\d{3})+(?!\d))/g,function(m,off,str){return str.indexOf('.')>=0&&off>str.indexOf('.')?'':','}):String(v)}
+function kRender(){ $('#kEx').textContent=expr; $('#kRs').textContent=result }
+function liveResult(){ if(!expr){result='0';return} var v=evalExpr(expr); if(isFinite(v)) result=fmtRes(v) }
+function press(v){
+  if(v==='C'){expr='';result='0';justEq=false}
+  else if(v==='⌫'){expr=expr.slice(0,-1);justEq=false;liveResult()}
+  else if(v==='='){
+    if(!expr) return; var r=evalExpr(expr);
+    if(isFinite(r)){history.unshift([expr,fmtRes(r),r]);history=history.slice(0,8);result=fmtRes(r);expr=String(+r.toFixed(8));justEq=true;renderHist()} else result='Error';
+  } else {
+    var isOp=/[+−×÷%]/.test(v);
+    if(justEq&&!isOp){expr=''}
+    justEq=false;
+    if(isOp&&v!=='%'&&/[+−×÷]$/.test(expr)) expr=expr.slice(0,-1);
+    if(isOp&&!expr&&v!=='−') return;
+    if(v==='.'){var last=expr.split(/[+−×÷%]/).pop(); if(last.indexOf('.')>=0) return}
+    expr+=v; liveResult();
+  }
+}
+
+/* ===== RP STORE DATA LAYER ===== */
+var MASTER = [{"sku":"RP-000001","barcode":"RP000001","name":"All Out","tamil":"ஆல் அவுட்","pack":"","unitType":"Piece / pack","price":95.0,"stock":0.0,"loose":false},{"sku":"RP-000002","barcode":"RP000002","name":"Lizol","tamil":"லைசால்","pack":"","unitType":"Piece / pack","price":49.0,"stock":0.0,"loose":false},{"sku":"RP-000003","barcode":"RP000003","name":"Harpic","tamil":"ஹார்பிக்","pack":"200 ml","unitType":"ml","price":46.0,"stock":0.0,"loose":false},{"sku":"RP-000004","barcode":"RP000004","name":"Harpic","tamil":"ஹார்பிக்","pack":"500 ml","unitType":"ml","price":110.0,"stock":0.0,"loose":false},{"sku":"RP-000005","barcode":"RP000005","name":"Ariel Powder","tamil":"ஏரியல் துணி துவைக்கும் தூள்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000006","barcode":"RP000006","name":"Surf Excel Powder","tamil":"Surf Excel Powder","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000007","barcode":"RP000007","name":"Maggie","tamil":"மேகி","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000008","barcode":"RP000008","name":"Yippee","tamil":"யிப்பீ","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000009","barcode":"RP000009","name":"Chandrika","tamil":"Chandrika","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000010","barcode":"RP000010","name":"Santoor","tamil":"சாண்டூர்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000011","barcode":"RP000011","name":"Lux","tamil":"லக்ஸ்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000012","barcode":"RP000012","name":"Hamam","tamil":"ஹமாம்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000013","barcode":"RP000013","name":"Medimix","tamil":"மெடிமிக்ஸ்","pack":"","unitType":"Piece / pack","price":37.0,"stock":0.0,"loose":false},{"sku":"RP-000014","barcode":"RP000014","name":"Mysore Sandal","tamil":"மைசூர் சாண்டல்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000015","barcode":"RP000015","name":"Hamam","tamil":"ஹமாம்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000016","barcode":"RP000016","name":"Lifebuoy","tamil":"லைஃப்பாய்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000017","barcode":"RP000017","name":"Cinthol","tamil":"சிந்தால்","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000018","barcode":"RP000018","name":"Aarasan","tamil":"Aarasan","pack":"","unitType":"Piece / pack","price":36.0,"stock":0.0,"loose":false},{"sku":"RP-000019","barcode":"RP000019","name":"Rin","tamil":"ரின்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000020","barcode":"RP000020","name":"Surf Excel Soap","tamil":"Surf Excel Soap","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000021","barcode":"RP000021","name":"Vim","tamil":"விம்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000022","barcode":"RP000022","name":"Mutton Masala","tamil":"மட்டன் மசாலா","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000023","barcode":"RP000023","name":"Aachi Kulambu","tamil":"ஆச்சி குழம்பு மசாலா","pack":"","unitType":"Piece / pack","price":23.0,"stock":0.0,"loose":false},{"sku":"RP-000024","barcode":"RP000024","name":"Sakthi Chicken","tamil":"Sakthi Chicken","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000025","barcode":"RP000025","name":"Plain Chilli Powder","tamil":"Plain Chilli Powder","pack":"","unitType":"Piece / pack","price":88.0,"stock":0.0,"loose":false},{"sku":"RP-000026","barcode":"RP000026","name":"Aatchi Idly Powder","tamil":"Aatchi Idly Powder","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000027","barcode":"RP000027","name":"Lays","tamil":"லேஸ்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000028","barcode":"RP000028","name":"Kurkure","tamil":"குர்குரே","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000029","barcode":"RP000029","name":"A2B","tamil":"ஏ2பி","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000030","barcode":"RP000030","name":"Horlicks","tamil":"ஹார்லிக்ஸ்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000031","barcode":"RP000031","name":"Boost","tamil":"பூஸ்ட்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000032","barcode":"RP000032","name":"Sunrise","tamil":"சன்ரைஸ்","pack":"","unitType":"Piece / pack","price":2.0,"stock":0.0,"loose":false},{"sku":"RP-000033","barcode":"RP000033","name":"Sunrise","tamil":"சன்ரைஸ்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000034","barcode":"RP000034","name":"Sunrise","tamil":"சன்ரைஸ்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000035","barcode":"RP000035","name":"Bru","tamil":"ப்ரூ","pack":"","unitType":"Piece / pack","price":3.0,"stock":0.0,"loose":false},{"sku":"RP-000036","barcode":"RP000036","name":"Bru","tamil":"ப்ரூ","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000037","barcode":"RP000037","name":"Bru","tamil":"ப்ரூ","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000038","barcode":"RP000038","name":"Tea 3 Roses","tamil":"3 ரோசஸ் தேயிலை","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000039","barcode":"RP000039","name":"Tea 3 Roses","tamil":"3 ரோசஸ் தேயிலை","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000040","barcode":"RP000040","name":"AVT Tea","tamil":"ஏவிடி தேயிலை","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000041","barcode":"RP000041","name":"GRB Ghee","tamil":"ஜிஆர்பி நெய்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000042","barcode":"RP000042","name":"Scotch Brite","tamil":"ஸ்காட்ச் பிரைட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000043","barcode":"RP000043","name":"Sakthi Sambar","tamil":"சக்தி சாம்பார் பொடி","pack":"","unitType":"Piece / pack","price":37.0,"stock":0.0,"loose":false},{"sku":"RP-000044","barcode":"RP000044","name":"Channa Masala","tamil":"சன்னா மசாலா","pack":"","unitType":"Piece / pack","price":29.0,"stock":0.0,"loose":false},{"sku":"RP-000045","barcode":"RP000045","name":"Malli Masala","tamil":"மல்லி மசாலா","pack":"","unitType":"Piece / pack","price":27.0,"stock":0.0,"loose":false},{"sku":"RP-000046","barcode":"RP000046","name":"Milagu Masala","tamil":"மிளகு மசாலா","pack":"","unitType":"Piece / pack","price":86.0,"stock":0.0,"loose":false},{"sku":"RP-000047","barcode":"RP000047","name":"Seragam Masala","tamil":"சீரக மசாலா","pack":"","unitType":"Piece / pack","price":39.0,"stock":0.0,"loose":false},{"sku":"RP-000048","barcode":"RP000048","name":"Garam Masala","tamil":"கரம் மசாலா","pack":"","unitType":"Piece / pack","price":48.0,"stock":0.0,"loose":false},{"sku":"RP-000049","barcode":"RP000049","name":"Turmeric","tamil":"மஞ்சள் தூள்","pack":"","unitType":"Piece / pack","price":27.0,"stock":0.0,"loose":false},{"sku":"RP-000050","barcode":"RP000050","name":"Briyani Masala","tamil":"பிரியாணி மசாலா","pack":"","unitType":"Piece / pack","price":52.0,"stock":0.0,"loose":false},{"sku":"RP-000051","barcode":"RP000051","name":"65 Masala","tamil":"65 Masala","pack":"","unitType":"Piece / pack","price":51.0,"stock":0.0,"loose":false},{"sku":"RP-000052","barcode":"RP000052","name":"Fish Masala","tamil":"மீன் மசாலா","pack":"","unitType":"Piece / pack","price":34.0,"stock":0.0,"loose":false},{"sku":"RP-000053","barcode":"RP000053","name":"Curry Masala","tamil":"கறி மசாலா","pack":"","unitType":"Piece / pack","price":44.0,"stock":0.0,"loose":false},{"sku":"RP-000054","barcode":"RP000054","name":"Fish Fry Masala","tamil":"மீன் வறுவல் மசாலா","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000055","barcode":"RP000055","name":"Kristal Rock Salt","tamil":"கல் உப்பு","pack":"","unitType":"Piece / pack","price":28.0,"stock":0.0,"loose":false},{"sku":"RP-000056","barcode":"RP000056","name":"Tata Salt","tamil":"டாடா உப்பு","pack":"","unitType":"Piece / pack","price":34.0,"stock":0.0,"loose":false},{"sku":"RP-000057","barcode":"RP000057","name":"Gulab","tamil":"குலாப்","pack":"","unitType":"Piece / pack","price":140.0,"stock":0.0,"loose":false},{"sku":"RP-000058","barcode":"RP000058","name":"Vermicelli Ragi","tamil":"ராகி சேமியா","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000059","barcode":"RP000059","name":"Sabina","tamil":"சபீனா","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000060","barcode":"RP000060","name":"Pasta","tamil":"பாஸ்தா","pack":"","unitType":"Piece / pack","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000061","barcode":"RP000061","name":"Khadi Soap","tamil":"காதி சோப்பு","pack":"","unitType":"Piece / pack","price":75.0,"stock":0.0,"loose":false},{"sku":"RP-000062","barcode":"RP000062","name":"Coriander Seeds","tamil":"தனியா","pack":"","unitType":"Piece / pack","price":260.0,"stock":0.0,"loose":false},{"sku":"RP-000063","barcode":"RP000063","name":"Dried Chillies","tamil":"மிளகாய்","pack":"","unitType":"Piece / pack","price":360.0,"stock":0.0,"loose":false},{"sku":"RP-000064","barcode":"RP000064","name":"Meal Maker","tamil":"மீல் மேக்கர்","pack":"","unitType":"Loose – kg","price":100.0,"stock":0.0,"loose":true},{"sku":"RP-000065","barcode":"RP000065","name":"Cowpeas","tamil":"காராமணி","pack":"","unitType":"Piece / pack","price":130.0,"stock":0.0,"loose":false},{"sku":"RP-000066","barcode":"RP000066","name":"Tamarind","tamil":"Tamarind","pack":"","unitType":"Piece / pack","price":200.0,"stock":0.0,"loose":false},{"sku":"RP-000067","barcode":"RP000067","name":"Idhayam Oil","tamil":"இதயம் நல்லெண்ணெய்","pack":"½ litre","unitType":"Piece / pack","price":222.0,"stock":0.0,"loose":false},{"sku":"RP-000068","barcode":"RP000068","name":"Whisper Regular","tamil":"விஸ்பர் ரெகுலர்","pack":"","unitType":"Piece / pack","price":40.0,"stock":0.0,"loose":false},{"sku":"RP-000069","barcode":"RP000069","name":"Stayfree XL","tamil":"ஸ்டேஃப்ரீ எக்ஸ்எல்","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000070","barcode":"RP000070","name":"Whisper XL","tamil":"விஸ்பர் எக்ஸ்எல்","pack":"","unitType":"Piece / pack","price":52.0,"stock":0.0,"loose":false},{"sku":"RP-000071","barcode":"RP000071","name":"Cashew","tamil":"முந்திரி","pack":"100 g","unitType":"g","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000072","barcode":"RP000072","name":"Cashew","tamil":"முந்திரி","pack":"50 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000073","barcode":"RP000073","name":"Badam","tamil":"பாதாம்","pack":"50 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000074","barcode":"RP000074","name":"Badam","tamil":"பாதாம்","pack":"100 g","unitType":"g","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000075","barcode":"RP000075","name":"Raisins White","tamil":"Raisins White ","pack":"100 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000076","barcode":"RP000076","name":"Raisins White","tamil":"Raisins White","pack":"50 g","unitType":"g","price":30.0,"stock":0.0,"loose":false},{"sku":"RP-000077","barcode":"RP000077","name":"Raisins Black","tamil":"கருப்பு உலர் திராட்சை","pack":"100 g","unitType":"g","price":70.0,"stock":0.0,"loose":false},{"sku":"RP-000078","barcode":"RP000078","name":"Raisins Black","tamil":"கருப்பு உலர் திராட்சை","pack":"50 g","unitType":"g","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000079","barcode":"RP000079","name":"Pepper Organic","tamil":"இயற்கை மிளகு","pack":"50 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000080","barcode":"RP000080","name":"Jeeragam Organic","tamil":"இயற்கை சீரகம்","pack":"50 g","unitType":"g","price":55.0,"stock":0.0,"loose":false},{"sku":"RP-000081","barcode":"RP000081","name":"Gokul Sandal Powder","tamil":"கோகுல் சந்தனப் பொடி","pack":"","unitType":"Piece / pack","price":82.0,"stock":0.0,"loose":false},{"sku":"RP-000082","barcode":"RP000082","name":"Ponds Powder","tamil":"பாண்ட்ஸ் பவுடர்","pack":"","unitType":"Piece / pack","price":53.0,"stock":0.0,"loose":false},{"sku":"RP-000083","barcode":"RP000083","name":"Saffola Groundnut Oil","tamil":"Saffola Groundnut Oil","pack":"1 litre","unitType":"litre","price":330.0,"stock":0.0,"loose":false},{"sku":"RP-000084","barcode":"RP000084","name":"Sugar Groundnut oil","tamil":"Sugar Groundnut oil","pack":"½ litre","unitType":"Piece / pack","price":140.0,"stock":0.0,"loose":false},{"sku":"RP-000085","barcode":"RP000085","name":"Kristal Salt","tamil":"உப்பு","pack":"","unitType":"Piece / pack","price":30.0,"stock":0.0,"loose":false},{"sku":"RP-000086","barcode":"RP000086","name":"Fennel Seeds","tamil":"சோம்பு","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000087","barcode":"RP000087","name":"Toor Dal (Pigeon Pea)","tamil":"துவரம் பருப்பு","pack":"","unitType":"Piece / pack","price":185.0,"stock":0.0,"loose":false},{"sku":"RP-000088","barcode":"RP000088","name":"Urad Dal (Black Gram)","tamil":"உளுந்தம் பருப்பு","pack":"","unitType":"Piece / pack","price":170.0,"stock":0.0,"loose":false},{"sku":"RP-000089","barcode":"RP000089","name":"Moong Dal (Split Green Gram)","tamil":"சிறு பருப்பு","pack":"","unitType":"Piece / pack","price":140.0,"stock":0.0,"loose":false},{"sku":"RP-000090","barcode":"RP000090","name":"Chana Dal (Split Bengal Gram)","tamil":"கடலைப் பருப்பு","pack":"","unitType":"Piece / pack","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000091","barcode":"RP000091","name":"Sugar","tamil":"சர்க்கரை","pack":"","unitType":"Piece / pack","price":68.0,"stock":0.0,"loose":false},{"sku":"RP-000092","barcode":"RP000092","name":"Jaggery","tamil":"வெல்லம்","pack":"","unitType":"Piece / pack","price":90.0,"stock":0.0,"loose":false},{"sku":"RP-000093","barcode":"RP000093","name":"Peanut Roasted","tamil":"வறுத்த நிலக்கடலை","pack":"","unitType":"Loose – kg","price":220.0,"stock":0.0,"loose":true},{"sku":"RP-000094","barcode":"RP000094","name":"Cowbrand Rice","tamil":"கௌபிராண்ட் அரிசி","pack":"","unitType":"Loose – kg","price":80.0,"stock":0.0,"loose":true},{"sku":"RP-000095","barcode":"RP000095","name":"Jeera Ponni Rice","tamil":"ஜீரக சம்பா / பொன்னி அரிசி","pack":"","unitType":"Loose – kg","price":85.0,"stock":0.0,"loose":true},{"sku":"RP-000096","barcode":"RP000096","name":"Maha Chakra","tamil":"மஹா சக்ரா","pack":"","unitType":"Piece / pack","price":102.0,"stock":0.0,"loose":false},{"sku":"RP-000097","barcode":"RP000097","name":"Idly Rice","tamil":"இட்லி அரிசி","pack":"25 kg","unitType":"kg (bag)","price":1400.0,"stock":0.0,"loose":false},{"sku":"RP-000098","barcode":"RP000098","name":"Idly Rice Malli","tamil":"Idly Rice Malli","pack":"10 kg","unitType":"kg","price":520.0,"stock":0.0,"loose":false},{"sku":"RP-000099","barcode":"RP000099","name":"Idly Rice Malli","tamil":"Idly Rice Malli","pack":"5 kg","unitType":"kg","price":300.0,"stock":0.0,"loose":false},{"sku":"RP-000100","barcode":"RP000100","name":"India Gate Dubar","tamil":"இந்தியா கேட் டூபார் அரிசி","pack":"","unitType":"Piece / pack","price":155.0,"stock":0.0,"loose":false},{"sku":"RP-000101","barcode":"RP000101","name":"India Gate Classic","tamil":"இந்தியா கேட் கிளாசிக் அரிசி","pack":"","unitType":"Piece / pack","price":240.0,"stock":0.0,"loose":false},{"sku":"RP-000102","barcode":"RP000102","name":"Fortune Briyani","tamil":"ஃபார்ச்சூன் பிரியாணி அரிசி","pack":"","unitType":"Piece / pack","price":230.0,"stock":0.0,"loose":false},{"sku":"RP-000103","barcode":"RP000103","name":"Magil Seeraga Samba","tamil":"மகிழ் சீரக சம்பா அரிசி","pack":"","unitType":"Piece / pack","price":260.0,"stock":0.0,"loose":false},{"sku":"RP-000104","barcode":"RP000104","name":"India Gate Razoona","tamil":"India Gate Razoona","pack":"","unitType":"Piece / pack","price":115.0,"stock":0.0,"loose":false},{"sku":"RP-000105","barcode":"RP000105","name":"Deepam Oil","tamil":"தீபம் எண்ணெய்","pack":"1 litre","unitType":"litre","price":190.0,"stock":0.0,"loose":false},{"sku":"RP-000106","barcode":"RP000106","name":"Deepam Oil","tamil":"தீபம் எண்ணெய்","pack":"½ litre","unitType":"Piece / pack","price":115.0,"stock":0.0,"loose":false},{"sku":"RP-000107","barcode":"RP000107","name":"Green Gram (Whole)","tamil":"பச்சைப் பயறு","pack":"100 g","unitType":"g","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000108","barcode":"RP000108","name":"Green Gram (Whole)","tamil":"பச்சைப் பயறு","pack":"250 g","unitType":"g","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000109","barcode":"RP000109","name":"Roasted Gram (Split)","tamil":"Roasted Gram (Split)","pack":"100 g","unitType":"g","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000110","barcode":"RP000110","name":"Roasted Gram (Split)","tamil":"Roasted Gram (Split)","pack":"200 g","unitType":"g","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000111","barcode":"RP000111","name":"White Channa","tamil":"வெள்ளைக் கொண்டைக்கடலை","pack":"100 g","unitType":"g","price":null,"stock":0.0,"loose":false},{"sku":"RP-000112","barcode":"RP000112","name":"White Channa","tamil":"வெள்ளைக் கொண்டைக்கடலை","pack":"250 g","unitType":"g","price":null,"stock":0.0,"loose":false},{"sku":"RP-000113","barcode":"RP000113","name":"Black Channa","tamil":"கருப்புக் கொண்டைக்கடலை","pack":"100 g","unitType":"g","price":12.0,"stock":0.0,"loose":false},{"sku":"RP-000114","barcode":"RP000114","name":"Black Channa","tamil":"கருப்புக் கொண்டைக்கடலை","pack":"250 g","unitType":"g","price":30.0,"stock":0.0,"loose":false},{"sku":"RP-000115","barcode":"RP000115","name":"Sunland Sunflower Oil","tamil":"சன்லேண்ட் சூரியகாந்தி எண்ணெய்","pack":"1 litre","unitType":"litre","price":185.0,"stock":0.0,"loose":false},{"sku":"RP-000116","barcode":"RP000116","name":"Gold Winner Oil","tamil":"கோல்டு வின்னர் எண்ணெய்","pack":"1 litre","unitType":"litre","price":185.0,"stock":0.0,"loose":false},{"sku":"RP-000117","barcode":"RP000117","name":"Gold Winner Oil","tamil":"கோல்டு வின்னர் எண்ணெய்","pack":"½ litre","unitType":"Piece / pack","price":100.0,"stock":0.0,"loose":false},{"sku":"RP-000118","barcode":"RP000118","name":"Parachute Oil","tamil":"பாராசூட் தேங்காய் எண்ணெய்","pack":"38 ml","unitType":"ml","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000119","barcode":"RP000119","name":"Parachute Oil","tamil":"பாராசூட் தேங்காய் எண்ணெய்","pack":"20 ml","unitType":"ml","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000120","barcode":"RP000120","name":"GRB Ghee","tamil":"ஜிஆர்பி நெய்","pack":"","unitType":"Piece / pack","price":62.0,"stock":0.0,"loose":false},{"sku":"RP-000121","barcode":"RP000121","name":"LG Asafoetida","tamil":"எல்.ஜி. பெருங்காயம்","pack":"","unitType":"Piece / pack","price":100.0,"stock":0.0,"loose":false},{"sku":"RP-000122","barcode":"RP000122","name":"Sago","tamil":"ஜவ்வரிசி","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000123","barcode":"RP000123","name":"Mustard","tamil":"கடுகு","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000124","barcode":"RP000124","name":"Pepper","tamil":"மிளகு","pack":"","unitType":"Piece / pack","price":55.0,"stock":0.0,"loose":false},{"sku":"RP-000125","barcode":"RP000125","name":"Fenugreek","tamil":"வெந்தயம்","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000126","barcode":"RP000126","name":"Cumin Seeds","tamil":"சீரகம்","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000127","barcode":"RP000127","name":"Pepsodent","tamil":"பெப்சோடென்ட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000128","barcode":"RP000128","name":"Colgate Active Salt","tamil":"கோல்கேட் ஆக்டிவ் சால்ட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000129","barcode":"RP000129","name":"Colgate Active Salt","tamil":"கோல்கேட் ஆக்டிவ் சால்ட்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000130","barcode":"RP000130","name":"Dabur Red","tamil":"டாபர் ரெட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000131","barcode":"RP000131","name":"Dabur Red","tamil":"டாபர் ரெட்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000132","barcode":"RP000132","name":"Colgate Strong Teeth","tamil":"கோல்கேட் ஸ்ட்ராங் டீத்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000133","barcode":"RP000133","name":"Colgate Strong Teeth","tamil":"கோல்கேட் ஸ்ட்ராங் டீத்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000134","barcode":"RP000134","name":"VVD Gold","tamil":"VVD Gold","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000135","barcode":"RP000135","name":"Close Up","tamil":"க்ளோஸ் அப்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000136","barcode":"RP000136","name":"Aashirvaad Atta","tamil":"ஆஷிர்வாத் கோதுமை மாவு","pack":"1 kg","unitType":"kg","price":77.0,"stock":0.0,"loose":false},{"sku":"RP-000137","barcode":"RP000137","name":"Aashirvaad Atta","tamil":"ஆஷிர்வாத் கோதுமை மாவு","pack":"½ kg","unitType":"Piece / pack","price":40.0,"stock":0.0,"loose":false},{"sku":"RP-000138","barcode":"RP000138","name":"Naga Maida","tamil":"நாகா மைதா","pack":"","unitType":"Piece / pack","price":47.0,"stock":0.0,"loose":false},{"sku":"RP-000139","barcode":"RP000139","name":"Gulas Brown Sugar","tamil":"Gulas Brown Sugar","pack":"","unitType":"Piece / pack","price":68.0,"stock":0.0,"loose":false},{"sku":"RP-000140","barcode":"RP000140","name":"Naga Rava","tamil":"நாகா ரவை","pack":"","unitType":"Piece / pack","price":52.0,"stock":0.0,"loose":false},{"sku":"RP-000141","barcode":"RP000141","name":"Sakthi Bajji","tamil":"Sakthi Bajji","pack":"200 g","unitType":"g","price":47.0,"stock":0.0,"loose":false},{"sku":"RP-000142","barcode":"RP000142","name":"Corn Flour","tamil":"சோள மாவு","pack":"","unitType":"Piece / pack","price":25.0,"stock":0.0,"loose":false},{"sku":"RP-000143","barcode":"RP000143","name":"Green Peas","tamil":"பச்சைப் பட்டாணி","pack":"100 g","unitType":"g","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000144","barcode":"RP000144","name":"Green Peas","tamil":"பச்சைப் பட்டாணி","pack":"250 g","unitType":"g","price":25.0,"stock":0.0,"loose":false},{"sku":"RP-000145","barcode":"RP000145","name":"Aashirvaad Roasted Vermicelli","tamil":"ஆஷிர்வாத் வறுத்த சேமியா","pack":"","unitType":"Piece / pack","price":23.0,"stock":0.0,"loose":false},{"sku":"RP-000146","barcode":"RP000146","name":"Peanut Non-Roasted","tamil":"வறுக்காத நிலக்கடலை","pack":"100 g","unitType":"g","price":19.0,"stock":0.0,"loose":false},{"sku":"RP-000147","barcode":"RP000147","name":"Peanut Non-Roasted","tamil":"வறுக்காத நிலக்கடலை","pack":"","unitType":"Piece / pack","price":48.0,"stock":0.0,"loose":false}];
+var STORE_KEY='rp_provisions_counter_v2';
+var store={products:MASTER.map(function(p){return Object.assign({},p,{cost:null,gst:0,stockUnit:p.loose?'kg':(p.unitType||'piece')})}),sales:[],nextBill:1};
+function loadStore(){
+  try{var saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&Array.isArray(saved.products)&&Array.isArray(saved.sales)){store=saved;}}
+  catch(e){}
+}
+function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(store));}catch(e){toast('Storage is full or unavailable. Export a backup.');}}
+function money(v){return '₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function productByBarcode(code){return store.products.find(function(p){return p.barcode===String(code).trim()||p.sku===String(code).trim()})}
+function productBySku(sku){return store.products.find(function(p){return p.sku===sku})}
+function rowUnit(p){
+  if(p.loose)return 'kg';
+  var u=(p.unitType||'').toLowerCase();
+  if(u==='g')return 'g'; if(u==='ml')return 'ml'; if(u==='litre'||u==='liter')return 'L';
+  return 'pc';
+}
+function addProductToBill(p,qty){
+  if(!p){toast('Product not found. Check the barcode or product master.');return;}
+  if(p.price===null||p.price===undefined||p.price===''||!isFinite(Number(p.price))){toast('Price not entered for '+p.name+'. Edit it in Products & stock first.');location.hash='products';selectProduct(p.sku);return;}
+  var unit=rowUnit(p), rate=Number(p.price);
+  // For loose products the master price is per kg; packaged sizes use their listed pack price.
+  if(p.loose){unit='kg';}
+  state.rows.push(newRow({n:p.name+(p.pack?' ('+p.pack+')':''),u:unit,r:rate,g:p.gst||0,q:qty||1}));
+  state.rows[state.rows.length-1].productSku=p.sku;
+  renderLines();
+  location.hash='billing';
+}
+function drawCatalogue(){
+  var q=($('#billSearch').value||'').trim().toLocaleLowerCase();
+  cat.innerHTML='';
+  cat.classList.add('catalog-suggestions');
+  if(!q){
+    $('#catalogCount').textContent='147 products in stock list · type to search';
+    return;
+  }
+  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
+  var out=store.products.filter(function(p){return fields(p).includes(q)});
+  function rank(p){
+    var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
+        s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
+    if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
+    if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
+    return 2;
+  }
+  out.sort(function(a,b){return rank(a)-rank(b)||(a.name||'').localeCompare(b.name||'')});
+  out=out.slice(0,24);
+  if(!out.length){
+    var empty=document.createElement('div');
+    empty.className='catalog-hint';
+    empty.textContent='No matching product. Try another spelling or scan the barcode.';
+    cat.appendChild(empty);
+  }
+  out.forEach(function(p){
+    var b=document.createElement('button');b.type='button';b.className='catalog-option';
+    var left=document.createElement('span');left.className='catalog-option-main';
+    var title=document.createElement('strong');title.textContent=p.name+(p.pack?' · '+p.pack:'');
+    var sub=document.createElement('small');sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
+    left.appendChild(title);left.appendChild(sub);
+    var right=document.createElement('span');right.className='catalog-option-price';
+    right.textContent=(p.price==null||p.price==='')?'Price needed':money(p.price);
+    b.appendChild(left);b.appendChild(right);
+    b.addEventListener('click',function(){addProductToBill(p,1);$('#billSearch').value='';drawCatalogue();});
+    cat.appendChild(b);
+  });
+  $('#catalogCount').textContent=out.length+' suggestions · '+store.products.length+' products in master';
+}
+function drawProducts(){
+  var q=($('#pSearch').value||'').toLowerCase(), f=$('#pFilter').value;
+  var list=store.products.filter(function(p){
+    var match=[p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLowerCase().includes(q);
+    if(f==='pack')return match&&!p.loose;if(f==='loose')return match&&p.loose;
+    if(f==='missing')return match&&(p.price==null||p.price==='');
+    if(f==='low')return match&&Number(p.stock||0)<=5;
+    return match;
+  });
+  $('#pCount').textContent=list.length+' of '+store.products.length+' products';
+  var body=$('#productRows');body.innerHTML='';
+  list.forEach(function(p){var tr=document.createElement('tr');
+    [p.name+(p.tamil?' / '+p.tamil:''),p.barcode,(p.loose?'Loose · kg':(p.pack||p.unitType||'Packaged')),p.price==null?'PRICE NOT ENTERED':money(p.price),String(p.stock||0)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+    var td=document.createElement('td'), b=document.createElement('button');b.className='btn sm';b.textContent='Edit';b.addEventListener('click',function(){selectProduct(p.sku)});td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+  });
+}
+var editingSku=null;
+function selectProduct(sku){
+  var p=productBySku(sku);if(!p)return;editingSku=sku;
+  $('#editSku').value=p.sku;$('#editBarcode').value=p.barcode;$('#editName').value=p.name;$('#editTamil').value=p.tamil||'';
+  $('#editPrice').value=p.price==null?'':p.price;$('#editCost').value=p.cost==null?'':p.cost;$('#editStock').value=p.stock||0;$('#editStockUnit').value=p.stockUnit||'';$('#editGst').value=p.gst||0;
+  $('#editStatus').textContent='Editing '+p.name;
+}
+$('#saveProduct').addEventListener('click',function(){
+  var p=productBySku(editingSku);if(!p){$('#editStatus').textContent='Choose a product first.';return;}
+  p.name=$('#editName').value.trim()||p.name;p.tamil=$('#editTamil').value.trim();
+  p.price=$('#editPrice').value===''?null:Number($('#editPrice').value);
+  p.cost=$('#editCost').value===''?null:Number($('#editCost').value);
+  p.stock=Math.max(0,Number($('#editStock').value)||0);p.stockUnit=$('#editStockUnit').value.trim()||p.stockUnit;
+  p.gst=Math.max(0,Number($('#editGst').value)||0);persist();drawProducts();drawCatalogue();$('#editStatus').textContent='Saved locally.';
+});
+$('#pSearch').addEventListener('input',drawProducts);$('#pFilter').addEventListener('change',drawProducts);
+$('#billSearch').addEventListener('input',drawCatalogue);
+function barcodeLookup(){var v=$('#barcodeInput').value.trim();if(!v)return;var p=productByBarcode(v);if(p){addProductToBill(p,1);$('#barcodeInput').value='';$('#barcodeInput').focus()}else toast('Barcode '+v+' not found.');}
+$('#barcodeInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();barcodeLookup()}});
+$('#exportBackup').addEventListener('click',function(){downloadJson('RP-Provisions-backup-'+new Date().toISOString().slice(0,10)+'.json',store)});
+function downloadJson(name,obj){var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);}
+$('#salesCsv').addEventListener('click',function(){
+  var rows=[['Bill','Date','Customer','Payment','Items','Total']];
+  store.sales.forEach(function(s){rows.push([s.bill,s.date,s.customer,s.payment,s.items.map(function(i){return i.name+' x '+i.qty}).join('; '),s.total])});
+  var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RP-Sales.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);
+});
+$('#completeSale').addEventListener('click',function(){
+  if(!lastBill||!lastBill.items||lastBill.items<1){toast('Add at least one product with a quantity and rate before completing the sale.');return;}
+  var total=Number(lastBill.rounded||0);if(total<0){toast('A refund / exchange bill cannot be completed through this sale button yet.');return;}
+  var bill=($('#billno').value||'').trim()||('RP-'+String(store.nextBill++).padStart(5,'0'));
+  if(store.sales.some(function(s){return s.bill===bill})){toast('This bill number already exists. Use a new bill number.');return;}
+  var items=lastBill.rows.filter(function(x){return x.gross>0}).map(function(x){
+    var found=x.productSku?productBySku(x.productSku):store.products.find(function(p){return p.name===x.r.name||x.r.name.indexOf(p.name)===0});
+    return {sku:found?found.sku:null,name:x.r.name,qty:Number(x.r.qty),unit:x.r.unit,rate:Number(x.r.rate),amount:Number(x.net),cost:found?found.cost:null};
+  });
+  // Deduct stock once, only after explicit completion. Loose quantity is normalized to kg for kg/g units.
+  items.forEach(function(i){if(!i.sku)return;var p=productBySku(i.sku);if(!p)return;var q=i.qty;
+    if(p.loose&&i.unit==='g')q=q/1000;
+    p.stock=Math.max(0,Number(p.stock||0)-q);
+  });
+  store.sales.push({bill:bill,date:new Date().toISOString(),customer:$('#cust').value.trim(),payment:$('#paymentMode').value,total:total,items:items});
+  persist();renderSales();drawProducts();drawDashboard();
+  toast('Sale '+bill+' saved. Stock updated.');state.rows=[];state.ret=[];$('#recv').value='';$('#cust').value='';$('#billno').value='';$('#bdVal').value='';renderLines();renderRet();
+});
+function renderSales(){
+  $('#salesCount').textContent=store.sales.length+' transactions';var body=$('#salesRows');body.innerHTML='';
+  store.sales.slice().reverse().forEach(function(s){var tr=document.createElement('tr');
+    [s.bill,new Date(s.date).toLocaleString('en-IN'),String(s.items.length),s.payment,money(s.total)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr);
+  });
+}
+function drawDashboard(){
+  var today=new Date().toLocaleDateString('en-CA'), sales=store.sales.filter(function(s){return new Date(s.date).toLocaleDateString('en-CA')===today});
+  var total=sales.reduce(function(a,s){return a+s.total},0), units=store.products.reduce(function(a,p){return a+(Number(p.stock)||0)},0), low=store.products.filter(function(p){return Number(p.stock||0)<=5}).length;
+  var cards=[['Today sales',money(total)],['Bills today',String(sales.length)],['Catalogue items',String(store.products.length)],['Low / zero stock',String(low)]];
+  $('#dashCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
+}
+function drawReports(){
+  var total=store.sales.reduce(function(a,s){return a+s.total},0), count=store.sales.length, avg=count?total/count:0;
+  var cards=[['All-time sales',money(total)],['Completed bills',String(count)],['Average bill',money(avg)]];
+  $('#reportCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
+  var body=$('#lowRows');body.innerHTML='';store.products.filter(function(p){return Number(p.stock||0)<=5}).forEach(function(p){var tr=document.createElement('tr');[p.name,p.barcode,String(p.stock||0),p.price==null?'Not entered':money(p.price)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
+}
+/* Duplicate legacy camera handler removed: one scanner handler is registered below. */
+
+loadStore();drawCatalogue();drawProducts();renderSales();drawDashboard();drawReports();
+
+
+kRender();
+keysEl.addEventListener('click',function(e){var b=e.target.closest('button');if(b)press(b.dataset.v)});
+function renderHist(){
+  var h=$('#hist');h.innerHTML='';
+  history.forEach(function(x){var b=document.createElement('button');var a=document.createElement('span');a.textContent=x[0];var c=document.createElement('span');c.textContent='= '+x[1];b.appendChild(a);b.appendChild(c);b.addEventListener('click',function(){expr=String(+x[2].toFixed(8));result=x[1];justEq=true;kRender()});h.appendChild(b)});
+}
+document.addEventListener('keydown',function(e){
+  if(document.body.dataset.tab!=='keypad') return;
+  var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return;
+  var k=e.key, map={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Escape':'C','Delete':'C'};
+  if(/^[0-9.+%]$/.test(k)||map[k]){e.preventDefault();press(map[k]||k)}
+});
+/* ===== PDF BILL ===== */
+var dl=null;
+try{ if(window.claude&&window.claude.use){ window.claude.use('downloads').then(function(d){dl=d},function(){}) } }catch(e){}
+function lat(s){return String(s==null?'':s).replace(/[^\x20-\x7E\u00A0-\u00FF]/g,'?')}
+function pdfBill(){
+  var J=window.jspdf&&window.jspdf.jsPDF; if(!J||!lastBill) return null;
+  var b=lastBill, doc=new J({unit:'mm',format:'a4'}), W=210, M=14, R=W-M, y=20, now=new Date();
+  function money(n){return nf2.format(n)}
+  function need(h){ if(y+h>282){doc.addPage();y=20} }
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('RP Provisions and Organics',M,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  doc.text(now.toLocaleDateString('en-IN'),R,y-5,{align:'right'});
+  doc.text(now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),R,y,{align:'right'});
+  y+=7;doc.setFontSize(11);doc.text(b.retCount?'Exchange bill':'Bill',M,y);
+  var bn=lat($('#billno').value), cu=lat($('#cust').value);
+  if(bn){doc.text('Bill no: '+bn,R,y,{align:'right'})}
+  if(cu){y+=5.5;doc.text('Customer: '+cu,M,y)}
+  var rsn=lat($('#retReason').value); if(b.retCount&&rsn){y+=5.5;doc.text('Return reason: '+rsn,M,y)}
+  y+=4;doc.setDrawColor(120);doc.line(M,y,R,y);y+=6;
+  doc.setFont('helvetica','bold');doc.setFontSize(9);
+  doc.text('Item',M,y);doc.text('Qty',100,y,{align:'right'});doc.text('Rate',136,y,{align:'right'});doc.text('GST',153,y,{align:'right'});doc.text('Amount (Rs)',R,y,{align:'right'});
+  y+=2.5;doc.line(M,y,R,y);y+=5.5;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  b.rows.forEach(function(x){
+    if(!x.gross) return;
+    var nm=doc.splitTextToSize(lat(x.r.name||'Item'),64);
+    need(nm.length*5+6);
+    doc.text(nm,M,y);
+    doc.text(trim(num(x.r.qty),3)+' '+x.r.unit,100,y,{align:'right'});
+    doc.text(money(num(x.r.rate))+'/'+UNITS[x.r.unit].r,136,y,{align:'right'});
+    doc.text(trim(num(x.r.gst),2)+'%',153,y,{align:'right'});
+    doc.text(money(x.net),R,y,{align:'right'});
+    y+=nm.length*5;
+    if(num(x.r.disc)>0){doc.setFontSize(8);doc.setTextColor(110);doc.text('Discount '+trim(num(x.r.disc),2)+'% (- '+money(x.ld)+')',M,y-0.5);doc.setTextColor(0);doc.setFontSize(10);y+=3.5}
+    y+=1.5;
+  });
+  if(b.retCount){
+    need(14);y+=1;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('Returned items (credit)',M,y);y+=5;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);
+    b.ret.forEach(function(x){
+      if(!x.gross) return;
+      var nm=doc.splitTextToSize(lat(x.r.name||'Item'),64);
+      need(nm.length*5+6);
+      doc.text(nm,M,y);
+      doc.text(trim(num(x.r.qty),3)+' '+x.r.unit,100,y,{align:'right'});
+      doc.text(money(num(x.r.rate))+'/'+UNITS[x.r.unit].r,136,y,{align:'right'});
+      doc.text(trim(num(x.r.gst),2)+'%',153,y,{align:'right'});
+      doc.text('- '+money(x.net),R,y,{align:'right'});
+      y+=nm.length*5;
+      if(num(x.r.disc)>0){doc.setFontSize(8);doc.setTextColor(110);doc.text('Discount '+trim(num(x.r.disc),2)+'% (- '+money(x.ld)+')',M,y-0.5);doc.setTextColor(0);doc.setFontSize(10);y+=3.5}
+      y+=1.5;
+    });
+  }
+  doc.setDrawColor(120);doc.line(M,y,R,y);y+=6;
+  function row(l,v,bold){need(7);doc.setFont('helvetica',bold?'bold':'normal');doc.text(l,128,y);doc.text(v,R,y,{align:'right'});y+=5.5}
+  row('Item total',money(b.sub));
+  if(b.ldT>.004)row('Item discounts','- '+money(b.ldT));
+  if(b.bd>.004)row('Bill discount','- '+money(b.bd));
+  if(b.retCount)row('Returned items (credit)','- '+money(b.retNet));
+  row(b.incl?'Value before GST':'Taxable value',money(b.taxableT));
+  row('CGST',money(b.taxT/2));row('SGST',money(b.taxT/2));
+  row('Round off',(b.ro>=0?'+ ':'- ')+money(Math.abs(b.ro)));
+  need(14);doc.setDrawColor(30);doc.line(128,y-3.5,R,y-3.5);y+=1;
+  doc.setFontSize(13);row(b.rounded<0?'REFUND':'TOTAL','Rs '+nf0.format(Math.abs(b.rounded)),true);doc.setFontSize(10);
+  var rec=num($('#recv').value);
+  if(rec&&b.rounded>0){row('Received',money(rec));row('Change',money(Math.max(0,rec-b.rounded)))}
+  if(b.slabs&&b.slabs.length&&Math.abs(b.taxT)>.004){
+    y+=3;need(16+b.slabs.length*5);
+    doc.setFont('helvetica','bold');doc.setFontSize(9);
+    doc.text('GST summary',M,y);doc.text('Taxable',70,y,{align:'right'});doc.text('CGST',95,y,{align:'right'});doc.text('SGST',120,y,{align:'right'});
+    y+=2;doc.setDrawColor(180);doc.line(M,y,120,y);y+=4.5;
+    doc.setFont('helvetica','normal');
+    b.slabs.forEach(function(s){doc.text(trim(s.rate,2)+'%',M,y);doc.text(money(s.taxable),70,y,{align:'right'});doc.text(money(s.tax/2),95,y,{align:'right'});doc.text(money(s.tax/2),120,y,{align:'right'});y+=4.5});
+    doc.setFontSize(10);
+  }
+  y+=6;need(14);doc.setFontSize(9);doc.setTextColor(110);
+  if(b.incl){doc.text('Rates shown include GST.',M,y);y+=4.5}
+  doc.text('Thank you. Visit again.',M,y);
+  doc.setTextColor(0);
+  return doc;
+}
+$('#savePdf').addEventListener('click',function(){
+  if(!lastBill||!((lastBill.items>0)||lastBill.retCount)){toast('Add at least one item first.');return}
+  var doc=null; try{doc=pdfBill()}catch(e){doc=null}
+  if(!doc){toast('Could not create the PDF. Check your internet connection and reload the page.');return}
+  var d=new Date(), p=function(n){return String(n).padStart(2,'0')};
+  var name='RP-Bill-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.pdf';
+  if(dl && typeof dl.save==='function'){
+    try{
+      var data=doc.output('arraybuffer');
+      dl.save({filename:name,data:data}).then(function(){toast('PDF saved. Share it from your files or the share sheet.')},function(){doc.save(name)});
+    }catch(e){doc.save(name)}
+  } else {
+    // Normal HTTPS browsers, including GitHub Pages on Android Chrome.
+    doc.save(name);
+    toast('PDF download started.');
+  }
+});
+
+
+/* ===== RP STORE DATA LAYER ===== */
+var MASTER = [{"sku":"RP-000001","barcode":"RP000001","name":"All Out","tamil":"ஆல் அவுட்","pack":"","unitType":"Piece / pack","price":95.0,"stock":0.0,"loose":false},{"sku":"RP-000002","barcode":"RP000002","name":"Lizol","tamil":"லைசால்","pack":"","unitType":"Piece / pack","price":49.0,"stock":0.0,"loose":false},{"sku":"RP-000003","barcode":"RP000003","name":"Harpic","tamil":"ஹார்பிக்","pack":"200 ml","unitType":"ml","price":46.0,"stock":0.0,"loose":false},{"sku":"RP-000004","barcode":"RP000004","name":"Harpic","tamil":"ஹார்பிக்","pack":"500 ml","unitType":"ml","price":110.0,"stock":0.0,"loose":false},{"sku":"RP-000005","barcode":"RP000005","name":"Ariel Powder","tamil":"ஏரியல் துணி துவைக்கும் தூள்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000006","barcode":"RP000006","name":"Surf Excel Powder","tamil":"Surf Excel Powder","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000007","barcode":"RP000007","name":"Maggie","tamil":"மேகி","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000008","barcode":"RP000008","name":"Yippee","tamil":"யிப்பீ","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000009","barcode":"RP000009","name":"Chandrika","tamil":"Chandrika","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000010","barcode":"RP000010","name":"Santoor","tamil":"சாண்டூர்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000011","barcode":"RP000011","name":"Lux","tamil":"லக்ஸ்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000012","barcode":"RP000012","name":"Hamam","tamil":"ஹமாம்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000013","barcode":"RP000013","name":"Medimix","tamil":"மெடிமிக்ஸ்","pack":"","unitType":"Piece / pack","price":37.0,"stock":0.0,"loose":false},{"sku":"RP-000014","barcode":"RP000014","name":"Mysore Sandal","tamil":"மைசூர் சாண்டல்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000015","barcode":"RP000015","name":"Hamam","tamil":"ஹமாம்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000016","barcode":"RP000016","name":"Lifebuoy","tamil":"லைஃப்பாய்","pack":"","unitType":"Piece / pack","price":42.0,"stock":0.0,"loose":false},{"sku":"RP-000017","barcode":"RP000017","name":"Cinthol","tamil":"சிந்தால்","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000018","barcode":"RP000018","name":"Aarasan","tamil":"Aarasan","pack":"","unitType":"Piece / pack","price":36.0,"stock":0.0,"loose":false},{"sku":"RP-000019","barcode":"RP000019","name":"Rin","tamil":"ரின்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000020","barcode":"RP000020","name":"Surf Excel Soap","tamil":"Surf Excel Soap","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000021","barcode":"RP000021","name":"Vim","tamil":"விம்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000022","barcode":"RP000022","name":"Mutton Masala","tamil":"மட்டன் மசாலா","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000023","barcode":"RP000023","name":"Aachi Kulambu","tamil":"ஆச்சி குழம்பு மசாலா","pack":"","unitType":"Piece / pack","price":23.0,"stock":0.0,"loose":false},{"sku":"RP-000024","barcode":"RP000024","name":"Sakthi Chicken","tamil":"Sakthi Chicken","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000025","barcode":"RP000025","name":"Plain Chilli Powder","tamil":"Plain Chilli Powder","pack":"","unitType":"Piece / pack","price":88.0,"stock":0.0,"loose":false},{"sku":"RP-000026","barcode":"RP000026","name":"Aatchi Idly Powder","tamil":"Aatchi Idly Powder","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000027","barcode":"RP000027","name":"Lays","tamil":"லேஸ்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000028","barcode":"RP000028","name":"Kurkure","tamil":"குர்குரே","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000029","barcode":"RP000029","name":"A2B","tamil":"ஏ2பி","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000030","barcode":"RP000030","name":"Horlicks","tamil":"ஹார்லிக்ஸ்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000031","barcode":"RP000031","name":"Boost","tamil":"பூஸ்ட்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000032","barcode":"RP000032","name":"Sunrise","tamil":"சன்ரைஸ்","pack":"","unitType":"Piece / pack","price":2.0,"stock":0.0,"loose":false},{"sku":"RP-000033","barcode":"RP000033","name":"Sunrise","tamil":"சன்ரைஸ்","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000034","barcode":"RP000034","name":"Sunrise","tamil":"சன்ரைஸ்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000035","barcode":"RP000035","name":"Bru","tamil":"ப்ரூ","pack":"","unitType":"Piece / pack","price":3.0,"stock":0.0,"loose":false},{"sku":"RP-000036","barcode":"RP000036","name":"Bru","tamil":"ப்ரூ","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000037","barcode":"RP000037","name":"Bru","tamil":"ப்ரூ","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000038","barcode":"RP000038","name":"Tea 3 Roses","tamil":"3 ரோசஸ் தேயிலை","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000039","barcode":"RP000039","name":"Tea 3 Roses","tamil":"3 ரோசஸ் தேயிலை","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000040","barcode":"RP000040","name":"AVT Tea","tamil":"ஏவிடி தேயிலை","pack":"","unitType":"Piece / pack","price":5.0,"stock":0.0,"loose":false},{"sku":"RP-000041","barcode":"RP000041","name":"GRB Ghee","tamil":"ஜிஆர்பி நெய்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000042","barcode":"RP000042","name":"Scotch Brite","tamil":"ஸ்காட்ச் பிரைட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000043","barcode":"RP000043","name":"Sakthi Sambar","tamil":"சக்தி சாம்பார் பொடி","pack":"","unitType":"Piece / pack","price":37.0,"stock":0.0,"loose":false},{"sku":"RP-000044","barcode":"RP000044","name":"Channa Masala","tamil":"சன்னா மசாலா","pack":"","unitType":"Piece / pack","price":29.0,"stock":0.0,"loose":false},{"sku":"RP-000045","barcode":"RP000045","name":"Malli Masala","tamil":"மல்லி மசாலா","pack":"","unitType":"Piece / pack","price":27.0,"stock":0.0,"loose":false},{"sku":"RP-000046","barcode":"RP000046","name":"Milagu Masala","tamil":"மிளகு மசாலா","pack":"","unitType":"Piece / pack","price":86.0,"stock":0.0,"loose":false},{"sku":"RP-000047","barcode":"RP000047","name":"Seragam Masala","tamil":"சீரக மசாலா","pack":"","unitType":"Piece / pack","price":39.0,"stock":0.0,"loose":false},{"sku":"RP-000048","barcode":"RP000048","name":"Garam Masala","tamil":"கரம் மசாலா","pack":"","unitType":"Piece / pack","price":48.0,"stock":0.0,"loose":false},{"sku":"RP-000049","barcode":"RP000049","name":"Turmeric","tamil":"மஞ்சள் தூள்","pack":"","unitType":"Piece / pack","price":27.0,"stock":0.0,"loose":false},{"sku":"RP-000050","barcode":"RP000050","name":"Briyani Masala","tamil":"பிரியாணி மசாலா","pack":"","unitType":"Piece / pack","price":52.0,"stock":0.0,"loose":false},{"sku":"RP-000051","barcode":"RP000051","name":"65 Masala","tamil":"65 Masala","pack":"","unitType":"Piece / pack","price":51.0,"stock":0.0,"loose":false},{"sku":"RP-000052","barcode":"RP000052","name":"Fish Masala","tamil":"மீன் மசாலா","pack":"","unitType":"Piece / pack","price":34.0,"stock":0.0,"loose":false},{"sku":"RP-000053","barcode":"RP000053","name":"Curry Masala","tamil":"கறி மசாலா","pack":"","unitType":"Piece / pack","price":44.0,"stock":0.0,"loose":false},{"sku":"RP-000054","barcode":"RP000054","name":"Fish Fry Masala","tamil":"மீன் வறுவல் மசாலா","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000055","barcode":"RP000055","name":"Kristal Rock Salt","tamil":"கல் உப்பு","pack":"","unitType":"Piece / pack","price":28.0,"stock":0.0,"loose":false},{"sku":"RP-000056","barcode":"RP000056","name":"Tata Salt","tamil":"டாடா உப்பு","pack":"","unitType":"Piece / pack","price":34.0,"stock":0.0,"loose":false},{"sku":"RP-000057","barcode":"RP000057","name":"Gulab","tamil":"குலாப்","pack":"","unitType":"Piece / pack","price":140.0,"stock":0.0,"loose":false},{"sku":"RP-000058","barcode":"RP000058","name":"Vermicelli Ragi","tamil":"ராகி சேமியா","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000059","barcode":"RP000059","name":"Sabina","tamil":"சபீனா","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000060","barcode":"RP000060","name":"Pasta","tamil":"பாஸ்தா","pack":"","unitType":"Piece / pack","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000061","barcode":"RP000061","name":"Khadi Soap","tamil":"காதி சோப்பு","pack":"","unitType":"Piece / pack","price":75.0,"stock":0.0,"loose":false},{"sku":"RP-000062","barcode":"RP000062","name":"Coriander Seeds","tamil":"தனியா","pack":"","unitType":"Piece / pack","price":260.0,"stock":0.0,"loose":false},{"sku":"RP-000063","barcode":"RP000063","name":"Dried Chillies","tamil":"மிளகாய்","pack":"","unitType":"Piece / pack","price":360.0,"stock":0.0,"loose":false},{"sku":"RP-000064","barcode":"RP000064","name":"Meal Maker","tamil":"மீல் மேக்கர்","pack":"","unitType":"Loose – kg","price":100.0,"stock":0.0,"loose":true},{"sku":"RP-000065","barcode":"RP000065","name":"Cowpeas","tamil":"காராமணி","pack":"","unitType":"Piece / pack","price":130.0,"stock":0.0,"loose":false},{"sku":"RP-000066","barcode":"RP000066","name":"Tamarind","tamil":"Tamarind","pack":"","unitType":"Piece / pack","price":200.0,"stock":0.0,"loose":false},{"sku":"RP-000067","barcode":"RP000067","name":"Idhayam Oil","tamil":"இதயம் நல்லெண்ணெய்","pack":"½ litre","unitType":"Piece / pack","price":222.0,"stock":0.0,"loose":false},{"sku":"RP-000068","barcode":"RP000068","name":"Whisper Regular","tamil":"விஸ்பர் ரெகுலர்","pack":"","unitType":"Piece / pack","price":40.0,"stock":0.0,"loose":false},{"sku":"RP-000069","barcode":"RP000069","name":"Stayfree XL","tamil":"ஸ்டேஃப்ரீ எக்ஸ்எல்","pack":"","unitType":"Piece / pack","price":45.0,"stock":0.0,"loose":false},{"sku":"RP-000070","barcode":"RP000070","name":"Whisper XL","tamil":"விஸ்பர் எக்ஸ்எல்","pack":"","unitType":"Piece / pack","price":52.0,"stock":0.0,"loose":false},{"sku":"RP-000071","barcode":"RP000071","name":"Cashew","tamil":"முந்திரி","pack":"100 g","unitType":"g","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000072","barcode":"RP000072","name":"Cashew","tamil":"முந்திரி","pack":"50 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000073","barcode":"RP000073","name":"Badam","tamil":"பாதாம்","pack":"50 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000074","barcode":"RP000074","name":"Badam","tamil":"பாதாம்","pack":"100 g","unitType":"g","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000075","barcode":"RP000075","name":"Raisins White","tamil":"Raisins White ","pack":"100 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000076","barcode":"RP000076","name":"Raisins White","tamil":"Raisins White","pack":"50 g","unitType":"g","price":30.0,"stock":0.0,"loose":false},{"sku":"RP-000077","barcode":"RP000077","name":"Raisins Black","tamil":"கருப்பு உலர் திராட்சை","pack":"100 g","unitType":"g","price":70.0,"stock":0.0,"loose":false},{"sku":"RP-000078","barcode":"RP000078","name":"Raisins Black","tamil":"கருப்பு உலர் திராட்சை","pack":"50 g","unitType":"g","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000079","barcode":"RP000079","name":"Pepper Organic","tamil":"இயற்கை மிளகு","pack":"50 g","unitType":"g","price":60.0,"stock":0.0,"loose":false},{"sku":"RP-000080","barcode":"RP000080","name":"Jeeragam Organic","tamil":"இயற்கை சீரகம்","pack":"50 g","unitType":"g","price":55.0,"stock":0.0,"loose":false},{"sku":"RP-000081","barcode":"RP000081","name":"Gokul Sandal Powder","tamil":"கோகுல் சந்தனப் பொடி","pack":"","unitType":"Piece / pack","price":82.0,"stock":0.0,"loose":false},{"sku":"RP-000082","barcode":"RP000082","name":"Ponds Powder","tamil":"பாண்ட்ஸ் பவுடர்","pack":"","unitType":"Piece / pack","price":53.0,"stock":0.0,"loose":false},{"sku":"RP-000083","barcode":"RP000083","name":"Saffola Groundnut Oil","tamil":"Saffola Groundnut Oil","pack":"1 litre","unitType":"litre","price":330.0,"stock":0.0,"loose":false},{"sku":"RP-000084","barcode":"RP000084","name":"Sugar Groundnut oil","tamil":"Sugar Groundnut oil","pack":"½ litre","unitType":"Piece / pack","price":140.0,"stock":0.0,"loose":false},{"sku":"RP-000085","barcode":"RP000085","name":"Kristal Salt","tamil":"உப்பு","pack":"","unitType":"Piece / pack","price":30.0,"stock":0.0,"loose":false},{"sku":"RP-000086","barcode":"RP000086","name":"Fennel Seeds","tamil":"சோம்பு","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000087","barcode":"RP000087","name":"Toor Dal (Pigeon Pea)","tamil":"துவரம் பருப்பு","pack":"","unitType":"Piece / pack","price":185.0,"stock":0.0,"loose":false},{"sku":"RP-000088","barcode":"RP000088","name":"Urad Dal (Black Gram)","tamil":"உளுந்தம் பருப்பு","pack":"","unitType":"Piece / pack","price":170.0,"stock":0.0,"loose":false},{"sku":"RP-000089","barcode":"RP000089","name":"Moong Dal (Split Green Gram)","tamil":"சிறு பருப்பு","pack":"","unitType":"Piece / pack","price":140.0,"stock":0.0,"loose":false},{"sku":"RP-000090","barcode":"RP000090","name":"Chana Dal (Split Bengal Gram)","tamil":"கடலைப் பருப்பு","pack":"","unitType":"Piece / pack","price":120.0,"stock":0.0,"loose":false},{"sku":"RP-000091","barcode":"RP000091","name":"Sugar","tamil":"சர்க்கரை","pack":"","unitType":"Piece / pack","price":68.0,"stock":0.0,"loose":false},{"sku":"RP-000092","barcode":"RP000092","name":"Jaggery","tamil":"வெல்லம்","pack":"","unitType":"Piece / pack","price":90.0,"stock":0.0,"loose":false},{"sku":"RP-000093","barcode":"RP000093","name":"Peanut Roasted","tamil":"வறுத்த நிலக்கடலை","pack":"","unitType":"Loose – kg","price":220.0,"stock":0.0,"loose":true},{"sku":"RP-000094","barcode":"RP000094","name":"Cowbrand Rice","tamil":"கௌபிராண்ட் அரிசி","pack":"","unitType":"Loose – kg","price":80.0,"stock":0.0,"loose":true},{"sku":"RP-000095","barcode":"RP000095","name":"Jeera Ponni Rice","tamil":"ஜீரக சம்பா / பொன்னி அரிசி","pack":"","unitType":"Loose – kg","price":85.0,"stock":0.0,"loose":true},{"sku":"RP-000096","barcode":"RP000096","name":"Maha Chakra","tamil":"மஹா சக்ரா","pack":"","unitType":"Piece / pack","price":102.0,"stock":0.0,"loose":false},{"sku":"RP-000097","barcode":"RP000097","name":"Idly Rice","tamil":"இட்லி அரிசி","pack":"25 kg","unitType":"kg (bag)","price":1400.0,"stock":0.0,"loose":false},{"sku":"RP-000098","barcode":"RP000098","name":"Idly Rice Malli","tamil":"Idly Rice Malli","pack":"10 kg","unitType":"kg","price":520.0,"stock":0.0,"loose":false},{"sku":"RP-000099","barcode":"RP000099","name":"Idly Rice Malli","tamil":"Idly Rice Malli","pack":"5 kg","unitType":"kg","price":300.0,"stock":0.0,"loose":false},{"sku":"RP-000100","barcode":"RP000100","name":"India Gate Dubar","tamil":"இந்தியா கேட் டூபார் அரிசி","pack":"","unitType":"Piece / pack","price":155.0,"stock":0.0,"loose":false},{"sku":"RP-000101","barcode":"RP000101","name":"India Gate Classic","tamil":"இந்தியா கேட் கிளாசிக் அரிசி","pack":"","unitType":"Piece / pack","price":240.0,"stock":0.0,"loose":false},{"sku":"RP-000102","barcode":"RP000102","name":"Fortune Briyani","tamil":"ஃபார்ச்சூன் பிரியாணி அரிசி","pack":"","unitType":"Piece / pack","price":230.0,"stock":0.0,"loose":false},{"sku":"RP-000103","barcode":"RP000103","name":"Magil Seeraga Samba","tamil":"மகிழ் சீரக சம்பா அரிசி","pack":"","unitType":"Piece / pack","price":260.0,"stock":0.0,"loose":false},{"sku":"RP-000104","barcode":"RP000104","name":"India Gate Razoona","tamil":"India Gate Razoona","pack":"","unitType":"Piece / pack","price":115.0,"stock":0.0,"loose":false},{"sku":"RP-000105","barcode":"RP000105","name":"Deepam Oil","tamil":"தீபம் எண்ணெய்","pack":"1 litre","unitType":"litre","price":190.0,"stock":0.0,"loose":false},{"sku":"RP-000106","barcode":"RP000106","name":"Deepam Oil","tamil":"தீபம் எண்ணெய்","pack":"½ litre","unitType":"Piece / pack","price":115.0,"stock":0.0,"loose":false},{"sku":"RP-000107","barcode":"RP000107","name":"Green Gram (Whole)","tamil":"பச்சைப் பயறு","pack":"100 g","unitType":"g","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000108","barcode":"RP000108","name":"Green Gram (Whole)","tamil":"பச்சைப் பயறு","pack":"250 g","unitType":"g","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000109","barcode":"RP000109","name":"Roasted Gram (Split)","tamil":"Roasted Gram (Split)","pack":"100 g","unitType":"g","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000110","barcode":"RP000110","name":"Roasted Gram (Split)","tamil":"Roasted Gram (Split)","pack":"200 g","unitType":"g","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000111","barcode":"RP000111","name":"White Channa","tamil":"வெள்ளைக் கொண்டைக்கடலை","pack":"100 g","unitType":"g","price":null,"stock":0.0,"loose":false},{"sku":"RP-000112","barcode":"RP000112","name":"White Channa","tamil":"வெள்ளைக் கொண்டைக்கடலை","pack":"250 g","unitType":"g","price":null,"stock":0.0,"loose":false},{"sku":"RP-000113","barcode":"RP000113","name":"Black Channa","tamil":"கருப்புக் கொண்டைக்கடலை","pack":"100 g","unitType":"g","price":12.0,"stock":0.0,"loose":false},{"sku":"RP-000114","barcode":"RP000114","name":"Black Channa","tamil":"கருப்புக் கொண்டைக்கடலை","pack":"250 g","unitType":"g","price":30.0,"stock":0.0,"loose":false},{"sku":"RP-000115","barcode":"RP000115","name":"Sunland Sunflower Oil","tamil":"சன்லேண்ட் சூரியகாந்தி எண்ணெய்","pack":"1 litre","unitType":"litre","price":185.0,"stock":0.0,"loose":false},{"sku":"RP-000116","barcode":"RP000116","name":"Gold Winner Oil","tamil":"கோல்டு வின்னர் எண்ணெய்","pack":"1 litre","unitType":"litre","price":185.0,"stock":0.0,"loose":false},{"sku":"RP-000117","barcode":"RP000117","name":"Gold Winner Oil","tamil":"கோல்டு வின்னர் எண்ணெய்","pack":"½ litre","unitType":"Piece / pack","price":100.0,"stock":0.0,"loose":false},{"sku":"RP-000118","barcode":"RP000118","name":"Parachute Oil","tamil":"பாராசூட் தேங்காய் எண்ணெய்","pack":"38 ml","unitType":"ml","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000119","barcode":"RP000119","name":"Parachute Oil","tamil":"பாராசூட் தேங்காய் எண்ணெய்","pack":"20 ml","unitType":"ml","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000120","barcode":"RP000120","name":"GRB Ghee","tamil":"ஜிஆர்பி நெய்","pack":"","unitType":"Piece / pack","price":62.0,"stock":0.0,"loose":false},{"sku":"RP-000121","barcode":"RP000121","name":"LG Asafoetida","tamil":"எல்.ஜி. பெருங்காயம்","pack":"","unitType":"Piece / pack","price":100.0,"stock":0.0,"loose":false},{"sku":"RP-000122","barcode":"RP000122","name":"Sago","tamil":"ஜவ்வரிசி","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000123","barcode":"RP000123","name":"Mustard","tamil":"கடுகு","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000124","barcode":"RP000124","name":"Pepper","tamil":"மிளகு","pack":"","unitType":"Piece / pack","price":55.0,"stock":0.0,"loose":false},{"sku":"RP-000125","barcode":"RP000125","name":"Fenugreek","tamil":"வெந்தயம்","pack":"","unitType":"Piece / pack","price":15.0,"stock":0.0,"loose":false},{"sku":"RP-000126","barcode":"RP000126","name":"Cumin Seeds","tamil":"சீரகம்","pack":"","unitType":"Piece / pack","price":35.0,"stock":0.0,"loose":false},{"sku":"RP-000127","barcode":"RP000127","name":"Pepsodent","tamil":"பெப்சோடென்ட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000128","barcode":"RP000128","name":"Colgate Active Salt","tamil":"கோல்கேட் ஆக்டிவ் சால்ட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000129","barcode":"RP000129","name":"Colgate Active Salt","tamil":"கோல்கேட் ஆக்டிவ் சால்ட்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000130","barcode":"RP000130","name":"Dabur Red","tamil":"டாபர் ரெட்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000131","barcode":"RP000131","name":"Dabur Red","tamil":"டாபர் ரெட்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000132","barcode":"RP000132","name":"Colgate Strong Teeth","tamil":"கோல்கேட் ஸ்ட்ராங் டீத்","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000133","barcode":"RP000133","name":"Colgate Strong Teeth","tamil":"கோல்கேட் ஸ்ட்ராங் டீத்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000134","barcode":"RP000134","name":"VVD Gold","tamil":"VVD Gold","pack":"","unitType":"Piece / pack","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000135","barcode":"RP000135","name":"Close Up","tamil":"க்ளோஸ் அப்","pack":"","unitType":"Piece / pack","price":20.0,"stock":0.0,"loose":false},{"sku":"RP-000136","barcode":"RP000136","name":"Aashirvaad Atta","tamil":"ஆஷிர்வாத் கோதுமை மாவு","pack":"1 kg","unitType":"kg","price":77.0,"stock":0.0,"loose":false},{"sku":"RP-000137","barcode":"RP000137","name":"Aashirvaad Atta","tamil":"ஆஷிர்வாத் கோதுமை மாவு","pack":"½ kg","unitType":"Piece / pack","price":40.0,"stock":0.0,"loose":false},{"sku":"RP-000138","barcode":"RP000138","name":"Naga Maida","tamil":"நாகா மைதா","pack":"","unitType":"Piece / pack","price":47.0,"stock":0.0,"loose":false},{"sku":"RP-000139","barcode":"RP000139","name":"Gulas Brown Sugar","tamil":"Gulas Brown Sugar","pack":"","unitType":"Piece / pack","price":68.0,"stock":0.0,"loose":false},{"sku":"RP-000140","barcode":"RP000140","name":"Naga Rava","tamil":"நாகா ரவை","pack":"","unitType":"Piece / pack","price":52.0,"stock":0.0,"loose":false},{"sku":"RP-000141","barcode":"RP000141","name":"Sakthi Bajji","tamil":"Sakthi Bajji","pack":"200 g","unitType":"g","price":47.0,"stock":0.0,"loose":false},{"sku":"RP-000142","barcode":"RP000142","name":"Corn Flour","tamil":"சோள மாவு","pack":"","unitType":"Piece / pack","price":25.0,"stock":0.0,"loose":false},{"sku":"RP-000143","barcode":"RP000143","name":"Green Peas","tamil":"பச்சைப் பட்டாணி","pack":"100 g","unitType":"g","price":10.0,"stock":0.0,"loose":false},{"sku":"RP-000144","barcode":"RP000144","name":"Green Peas","tamil":"பச்சைப் பட்டாணி","pack":"250 g","unitType":"g","price":25.0,"stock":0.0,"loose":false},{"sku":"RP-000145","barcode":"RP000145","name":"Aashirvaad Roasted Vermicelli","tamil":"ஆஷிர்வாத் வறுத்த சேமியா","pack":"","unitType":"Piece / pack","price":23.0,"stock":0.0,"loose":false},{"sku":"RP-000146","barcode":"RP000146","name":"Peanut Non-Roasted","tamil":"வறுக்காத நிலக்கடலை","pack":"100 g","unitType":"g","price":19.0,"stock":0.0,"loose":false},{"sku":"RP-000147","barcode":"RP000147","name":"Peanut Non-Roasted","tamil":"வறுக்காத நிலக்கடலை","pack":"","unitType":"Piece / pack","price":48.0,"stock":0.0,"loose":false}];
+var STORE_KEY='rp_provisions_counter_v2';
+var store={products:MASTER.map(function(p){return Object.assign({},p,{cost:null,gst:0,stockUnit:p.loose?'kg':(p.unitType||'piece')})}),sales:[],nextBill:1};
+function loadStore(){
+  try{var saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&Array.isArray(saved.products)&&Array.isArray(saved.sales)){store=saved;}}
+  catch(e){}
+}
+function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(store));}catch(e){toast('Storage is full or unavailable. Export a backup.');}}
+function money(v){return '₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function productByBarcode(code){return store.products.find(function(p){return p.barcode===String(code).trim()||p.sku===String(code).trim()})}
+function productBySku(sku){return store.products.find(function(p){return p.sku===sku})}
+function rowUnit(p){
+  if(p.loose)return 'kg';
+  var u=(p.unitType||'').toLowerCase();
+  if(u==='g')return 'g'; if(u==='ml')return 'ml'; if(u==='litre'||u==='liter')return 'L';
+  return 'pc';
+}
+function addProductToBill(p,qty){
+  if(!p){toast('Product not found. Check the barcode or product master.');return;}
+  if(p.price===null||p.price===undefined||p.price===''||!isFinite(Number(p.price))){toast('Price not entered for '+p.name+'. Edit it in Products & stock first.');location.hash='products';selectProduct(p.sku);return;}
+  var unit=rowUnit(p), rate=Number(p.price);
+  // For loose products the master price is per kg; packaged sizes use their listed pack price.
+  if(p.loose){unit='kg';}
+  state.rows.push(newRow({n:p.name+(p.pack?' ('+p.pack+')':''),u:unit,r:rate,g:p.gst||0,q:qty||1}));
+  renderLines();
+  location.hash='billing';
+}
+function drawCatalogue(){
+  var q=($('#billSearch').value||'').trim().toLocaleLowerCase();
+  cat.innerHTML='';
+  cat.classList.add('catalog-suggestions');
+  if(!q){
+    $('#catalogCount').textContent='147 products in stock list · type to search';
+    return;
+  }
+  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
+  var out=store.products.filter(function(p){return fields(p).includes(q)});
+  function rank(p){
+    var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
+        s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
+    if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
+    if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
+    return 2;
+  }
+  out.sort(function(a,b){return rank(a)-rank(b)||(a.name||'').localeCompare(b.name||'')});
+  out=out.slice(0,24);
+  if(!out.length){
+    var empty=document.createElement('div');
+    empty.className='catalog-hint';
+    empty.textContent='No matching product. Try another spelling or scan the barcode.';
+    cat.appendChild(empty);
+  }
+  out.forEach(function(p){
+    var b=document.createElement('button');b.type='button';b.className='catalog-option';
+    var left=document.createElement('span');left.className='catalog-option-main';
+    var title=document.createElement('strong');title.textContent=p.name+(p.pack?' · '+p.pack:'');
+    var sub=document.createElement('small');sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
+    left.appendChild(title);left.appendChild(sub);
+    var right=document.createElement('span');right.className='catalog-option-price';
+    right.textContent=(p.price==null||p.price==='')?'Price needed':money(p.price);
+    b.appendChild(left);b.appendChild(right);
+    b.addEventListener('click',function(){addProductToBill(p,1);$('#billSearch').value='';drawCatalogue();});
+    cat.appendChild(b);
+  });
+  $('#catalogCount').textContent=out.length+' suggestions · '+store.products.length+' products in master';
+}
+function drawProducts(){
+  var q=($('#pSearch').value||'').toLowerCase(), f=$('#pFilter').value;
+  var list=store.products.filter(function(p){
+    var match=[p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLowerCase().includes(q);
+    if(f==='pack')return match&&!p.loose;if(f==='loose')return match&&p.loose;
+    if(f==='missing')return match&&(p.price==null||p.price==='');
+    if(f==='low')return match&&Number(p.stock||0)<=5;
+    return match;
+  });
+  $('#pCount').textContent=list.length+' of '+store.products.length+' products';
+  var body=$('#productRows');body.innerHTML='';
+  list.forEach(function(p){var tr=document.createElement('tr');
+    [p.name+(p.tamil?' / '+p.tamil:''),p.barcode,(p.loose?'Loose · kg':(p.pack||p.unitType||'Packaged')),p.price==null?'PRICE NOT ENTERED':money(p.price),String(p.stock||0)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+    var td=document.createElement('td'), b=document.createElement('button');b.className='btn sm';b.textContent='Edit';b.addEventListener('click',function(){selectProduct(p.sku)});td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+  });
+}
+var editingSku=null;
+function selectProduct(sku){
+  var p=productBySku(sku);if(!p)return;editingSku=sku;
+  $('#editSku').value=p.sku;$('#editBarcode').value=p.barcode;$('#editName').value=p.name;$('#editTamil').value=p.tamil||'';
+  $('#editPrice').value=p.price==null?'':p.price;$('#editCost').value=p.cost==null?'':p.cost;$('#editStock').value=p.stock||0;$('#editStockUnit').value=p.stockUnit||'';$('#editGst').value=p.gst||0;
+  $('#editStatus').textContent='Editing '+p.name;
+}
+$('#saveProduct').addEventListener('click',function(){
+  var p=productBySku(editingSku);if(!p){$('#editStatus').textContent='Choose a product first.';return;}
+  p.name=$('#editName').value.trim()||p.name;p.tamil=$('#editTamil').value.trim();
+  p.price=$('#editPrice').value===''?null:Number($('#editPrice').value);
+  p.cost=$('#editCost').value===''?null:Number($('#editCost').value);
+  p.stock=Math.max(0,Number($('#editStock').value)||0);p.stockUnit=$('#editStockUnit').value.trim()||p.stockUnit;
+  p.gst=Math.max(0,Number($('#editGst').value)||0);persist();drawProducts();drawCatalogue();$('#editStatus').textContent='Saved locally.';
+});
+$('#pSearch').addEventListener('input',drawProducts);$('#pFilter').addEventListener('change',drawProducts);
+$('#billSearch').addEventListener('input',drawCatalogue);
+function barcodeLookup(){var v=$('#barcodeInput').value.trim();if(!v)return;var p=productByBarcode(v);if(p){addProductToBill(p,1);$('#barcodeInput').value='';$('#barcodeInput').focus()}else toast('Barcode '+v+' not found.');}
+$('#barcodeInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();barcodeLookup()}});
+$('#exportBackup').addEventListener('click',function(){downloadJson('RP-Provisions-backup-'+new Date().toISOString().slice(0,10)+'.json',store)});
+function downloadJson(name,obj){var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);}
+$('#salesCsv').addEventListener('click',function(){
+  var rows=[['Bill','Date','Customer','Payment','Items','Total']];
+  store.sales.forEach(function(s){rows.push([s.bill,s.date,s.customer,s.payment,s.items.map(function(i){return i.name+' x '+i.qty}).join('; '),s.total])});
+  var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RP-Sales.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);
+});
+$('#completeSale').addEventListener('click',function(){
+  if(!lastBill||!lastBill.items||lastBill.items<1){toast('Add at least one product with a quantity and rate before completing the sale.');return;}
+  var total=Number(lastBill.rounded||0);if(total<0){toast('A refund / exchange bill cannot be completed through this sale button yet.');return;}
+  var bill=($('#billno').value||'').trim()||('RP-'+String(store.nextBill++).padStart(5,'0'));
+  if(store.sales.some(function(s){return s.bill===bill})){toast('This bill number already exists. Use a new bill number.');return;}
+  var items=lastBill.rows.filter(function(x){return x.gross>0}).map(function(x){
+    var found=x.productSku?productBySku(x.productSku):store.products.find(function(p){return p.name===x.r.name||x.r.name.indexOf(p.name)===0});
+    return {sku:found?found.sku:null,name:x.r.name,qty:Number(x.r.qty),unit:x.r.unit,rate:Number(x.r.rate),amount:Number(x.net),cost:found?found.cost:null};
+  });
+  // Deduct stock once, only after explicit completion. Loose quantity is normalized to kg for kg/g units.
+  items.forEach(function(i){if(!i.sku)return;var p=productBySku(i.sku);if(!p)return;var q=i.qty;
+    if(p.loose&&i.unit==='g')q=q/1000;
+    p.stock=Math.max(0,Number(p.stock||0)-q);
+  });
+  store.sales.push({bill:bill,date:new Date().toISOString(),customer:$('#cust').value.trim(),payment:$('#paymentMode').value,total:total,items:items});
+  persist();renderSales();drawProducts();drawDashboard();
+  toast('Sale '+bill+' saved. Stock updated.');state.rows=[];state.ret=[];$('#recv').value='';$('#cust').value='';$('#billno').value='';$('#bdVal').value='';renderLines();renderRet();
+});
+function renderSales(){
+  $('#salesCount').textContent=store.sales.length+' transactions';var body=$('#salesRows');body.innerHTML='';
+  store.sales.slice().reverse().forEach(function(s){var tr=document.createElement('tr');
+    [s.bill,new Date(s.date).toLocaleString('en-IN'),String(s.items.length),s.payment,money(s.total)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr);
+  });
+}
+function drawDashboard(){
+  var today=new Date().toLocaleDateString('en-CA'), sales=store.sales.filter(function(s){return new Date(s.date).toLocaleDateString('en-CA')===today});
+  var total=sales.reduce(function(a,s){return a+s.total},0), units=store.products.reduce(function(a,p){return a+(Number(p.stock)||0)},0), low=store.products.filter(function(p){return Number(p.stock||0)<=5}).length;
+  var cards=[['Today sales',money(total)],['Bills today',String(sales.length)],['Catalogue items',String(store.products.length)],['Low / zero stock',String(low)]];
+  $('#dashCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
+}
+function drawReports(){
+  var total=store.sales.reduce(function(a,s){return a+s.total},0), count=store.sales.length, avg=count?total/count:0;
+  var cards=[['All-time sales',money(total)],['Completed bills',String(count)],['Average bill',money(avg)]];
+  $('#reportCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
+  var body=$('#lowRows');body.innerHTML='';store.products.filter(function(p){return Number(p.stock||0)<=5}).forEach(function(p){var tr=document.createElement('tr');[p.name,p.barcode,String(p.stock||0),p.price==null?'Not entered':money(p.price)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
+}
+var scanStream=null,scanTimer=null,scanBusy=false,lastScannedCode='',lastScannedAt=0,activeDetector=null;
+$('#startScan').addEventListener('click',async function(){
+  if(scanStream){$('#scanStatus').textContent='Scanner is already open. Scan the next product.';return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $('#scanStatus').textContent='Camera API unavailable. Open this HTTPS site in Android Chrome and allow camera access in site settings.';
+    return;
+  }
+  if(!('BarcodeDetector' in window)){
+    $('#scanStatus').textContent='BarcodeDetector is not supported by this Android browser. Use the barcode field or a keyboard-mode scanner.';
+    return;
+  }
+  try{
+    activeDetector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});
+    scanStream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:{ideal:'environment'}}
+    });
+    var video=$('#scanVideo');
+    video.srcObject=scanStream;
+    video.hidden=false;
+    await video.play();
+    $('#stopScan').hidden=false;
+    $('#startScan').textContent='Scanner is open';
+    $('#scanStatus').textContent='Camera active. Scan products one after another; tap Stop camera when finished.';
+    scanBusy=false;
+    lastScannedCode='';
+    lastScannedAt=0;
+    async function scanLoop(){
+      if(!scanStream||!activeDetector)return;
+      if(!scanBusy){
+        scanBusy=true;
+        try{
+          var codes=await activeDetector.detect(video);
+          if(codes&&codes.length){
+            var code=(codes[0].rawValue||'').trim();
+            var now=Date.now();
+            if(code&&(code!==lastScannedCode||now-lastScannedAt>1400)){
+              lastScannedCode=code;
+              lastScannedAt=now;
+              $('#barcodeInput').value=code;
+              var product=productByBarcode(code);
+              if(product){
+                addProductToBill(product,1);
+                $('#barcodeInput').value='';
+                $('#scanStatus').textContent='Added '+product.name+'. Camera remains on — scan the next product.';
+              }else{
+                $('#scanStatus').textContent='Barcode '+code+' not found. Camera remains on.';
+              }
+            }
+          }
+        }catch(e){
+          // Keep the scanner alive while a frame is temporarily unreadable.
+        }
+        scanBusy=false;
+      }
+      if(scanStream)scanTimer=setTimeout(scanLoop,220);
+    }
+    scanLoop();
+  }catch(e){
+    if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
+    scanStream=null;
+    activeDetector=null;
+    $('#scanVideo').hidden=true;
+    $('#stopScan').hidden=true;
+    $('#startScan').textContent='Open camera scanner';
+    var msg=(e&&e.name==='NotAllowedError')
+      ?'Camera permission is blocked. In Android Chrome, open Site settings → Camera → Allow, then reload this page.'
+      :(e&&e.name==='NotFoundError')
+      ?'No camera was found on this device.'
+      :'Camera could not start: '+(e&&e.message?e.message:'unknown error');
+    $('#scanStatus').textContent=msg;
+  }
+});
+function stopCamera(){
+  if(scanTimer)clearTimeout(scanTimer);
+  scanTimer=null;
+  if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
+  scanStream=null;
+  activeDetector=null;
+  scanBusy=false;
+  var video=$('#scanVideo');
+  if(video){video.pause();video.srcObject=null;video.hidden=true;}
+  $('#stopScan').hidden=true;
+  $('#startScan').textContent='Open camera scanner';
+  $('#scanStatus').textContent='Camera stopped. Tap Open camera scanner to start again.';
+}
+$('#stopScan').addEventListener('click',stopCamera);
+loadStore();drawCatalogue();drawProducts();renderSales();drawDashboard();drawReports();
+
+
+kRender();
+})();
+</script>
+
+</body></html>
