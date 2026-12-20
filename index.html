@@ -257,7 +257,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
 <!-- BILLING -->
 <section class="panel" id="billing">
   <h2 class="ptitle">Billing counter</h2>
-  <p class="psub">Search by English name, Tamil name, SKU or barcode. The product list stays hidden until you type. Suggestions appear from your stock list as you search.</p>
+  <p class="psub">Search by English name, Tamil name, SKU or barcode. Suggestions appear from your product master as soon as you type the first letter.</p>
   <div class="bill">
     <div class="card">
       <h3>Product lookup &amp; barcode scan</h3>
@@ -872,21 +872,19 @@ function drawCatalogue(){
   cat.innerHTML='';
   cat.classList.add('catalog-suggestions');
   if(!q){
-    $('#catalogCount').textContent='147 products available · type to search';
+    $('#catalogCount').textContent='147 products in stock list · type to search';
     return;
   }
   var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
   var out=store.products.filter(function(p){return fields(p).includes(q)});
-  out.sort(function(a,b){
-    function rank(p){
-      var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
-          s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
-      if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
-      if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
-      return 2;
-    }
-    return rank(a)-rank(b) || (a.name||'').localeCompare(b.name||'');
-  });
+  function rank(p){
+    var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
+        s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
+    if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
+    if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
+    return 2;
+  }
+  out.sort(function(a,b){return rank(a)-rank(b)||(a.name||'').localeCompare(b.name||'')});
   out=out.slice(0,24);
   if(!out.length){
     var empty=document.createElement('div');
@@ -895,15 +893,14 @@ function drawCatalogue(){
     cat.appendChild(empty);
   }
   out.forEach(function(p){
-    var b=document.createElement('button');
-    b.type='button'; b.className='catalog-option';
-    var left=document.createElement('span'); left.className='catalog-option-main';
-    var title=document.createElement('strong'); title.textContent=p.name+(p.pack?' · '+p.pack:'');
-    var sub=document.createElement('small'); sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
-    left.appendChild(title); left.appendChild(sub);
-    var right=document.createElement('span'); right.className='catalog-option-price';
+    var b=document.createElement('button');b.type='button';b.className='catalog-option';
+    var left=document.createElement('span');left.className='catalog-option-main';
+    var title=document.createElement('strong');title.textContent=p.name+(p.pack?' · '+p.pack:'');
+    var sub=document.createElement('small');sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
+    left.appendChild(title);left.appendChild(sub);
+    var right=document.createElement('span');right.className='catalog-option-price';
     right.textContent=(p.price==null||p.price==='')?'Price needed':money(p.price);
-    b.appendChild(left); b.appendChild(right);
+    b.appendChild(left);b.appendChild(right);
     b.addEventListener('click',function(){addProductToBill(p,1);$('#billSearch').value='';drawCatalogue();});
     cat.appendChild(b);
   });
@@ -988,71 +985,8 @@ function drawReports(){
   $('#reportCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
   var body=$('#lowRows');body.innerHTML='';store.products.filter(function(p){return Number(p.stock||0)<=5}).forEach(function(p){var tr=document.createElement('tr');[p.name,p.barcode,String(p.stock||0),p.price==null?'Not entered':money(p.price)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
 }
-var scanStream=null,scanTimer=null,scanBusy=false,lastScannedCode='',lastScannedAt=0,activeDetector=null;
-$('#startScan').addEventListener('click',async function(){
-  if(scanStream){$('#scanStatus').textContent='Scanner is already open. Scan the next product.';return;}
-  if(!('BarcodeDetector' in window)){
-    $('#scanStatus').textContent='This Android browser does not expose native barcode scanning. Use barcode input or a keyboard-mode scanner.';
-    return;
-  }
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    $('#scanStatus').textContent='Camera access unavailable. Use HTTPS and allow camera permission.';
-    return;
-  }
-  try{
-    activeDetector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});
-    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-    var video=$('#scanVideo');
-    video.srcObject=scanStream;video.hidden=false;await video.play();
-    $('#stopScan').hidden=false;
-    $('#startScan').textContent='Scanner is open';
-    $('#scanStatus').textContent='Camera active — scan products continuously. Tap Stop camera when finished.';
-    scanBusy=false;lastScannedCode='';lastScannedAt=0;
-    async function scan(){
-      if(!scanStream||!activeDetector)return;
-      if(!scanBusy){
-        scanBusy=true;
-        try{
-          var codes=await activeDetector.detect(video);
-          if(codes&&codes.length){
-            var code=(codes[0].rawValue||'').trim(),now=Date.now();
-            if(code&&(code!==lastScannedCode||now-lastScannedAt>1300)){
-              lastScannedCode=code;lastScannedAt=now;
-              $('#barcodeInput').value=code;
-              var product=productByBarcode(code);
-              if(product){
-                addProductToBill(product,1);
-                $('#barcodeInput').value='';
-                $('#scanStatus').textContent='Added '+product.name+' — camera remains active. Scan the next product.';
-              }else{
-                $('#scanStatus').textContent='Barcode '+code+' not found — camera remains active.';
-              }
-            }
-          }
-        }catch(e){}
-        scanBusy=false;
-      }
-      if(scanStream)scanTimer=setTimeout(scan,220);
-    }
-    scan();
-  }catch(e){
-    if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
-    scanStream=null;activeDetector=null;
-    $('#scanStatus').textContent='Camera unavailable. Allow camera permission in Android Chrome settings and try again.';
-  }
-});
-function stopCamera(){
-  if(scanTimer)clearTimeout(scanTimer);
-  scanTimer=null;
-  if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
-  scanStream=null;activeDetector=null;scanBusy=false;
-  var video=$('#scanVideo');
-  if(video){video.pause();video.srcObject=null;video.hidden=true;}
-  $('#stopScan').hidden=true;
-  $('#startScan').textContent='Open camera scanner';
-  $('#scanStatus').textContent='Camera stopped. Tap Open camera scanner to start again.';
-}
-$('#stopScan').addEventListener('click',stopCamera);
+/* Duplicate legacy camera handler removed: one scanner handler is registered below. */
+
 loadStore();drawCatalogue();drawProducts();renderSales();drawDashboard();drawReports();
 
 
@@ -1198,48 +1132,42 @@ function addProductToBill(p,qty){
 }
 function drawCatalogue(){
   var q=($('#billSearch').value||'').trim().toLocaleLowerCase();
-  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
-  var out=store.products.filter(function(p){return !q||fields(p).includes(q)});
-  if(q){
-    out.sort(function(a,b){
-      function rank(p){
-        var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
-            s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
-        if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
-        if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
-        return 2;
-      }
-      return rank(a)-rank(b) || (a.name||'').localeCompare(b.name||'');
-    });
-  }
-  out=out.slice(0,24);
   cat.innerHTML='';
   cat.classList.add('catalog-suggestions');
   if(!q){
-    var hint=document.createElement('div');
-    hint.className='catalog-hint';
-    hint.textContent='Type a product name, Tamil name, SKU or barcode to search.';
-    cat.appendChild(hint);
-  } else if(!out.length){
+    $('#catalogCount').textContent='147 products in stock list · type to search';
+    return;
+  }
+  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
+  var out=store.products.filter(function(p){return fields(p).includes(q)});
+  function rank(p){
+    var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
+        s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
+    if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
+    if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
+    return 2;
+  }
+  out.sort(function(a,b){return rank(a)-rank(b)||(a.name||'').localeCompare(b.name||'')});
+  out=out.slice(0,24);
+  if(!out.length){
     var empty=document.createElement('div');
     empty.className='catalog-hint';
     empty.textContent='No matching product. Try another spelling or scan the barcode.';
     cat.appendChild(empty);
   }
   out.forEach(function(p){
-    var b=document.createElement('button');
-    b.type='button'; b.className='catalog-option';
-    var left=document.createElement('span'); left.className='catalog-option-main';
-    var title=document.createElement('strong'); title.textContent=p.name+(p.pack?' · '+p.pack:'');
-    var sub=document.createElement('small'); sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
-    left.appendChild(title); left.appendChild(sub);
-    var right=document.createElement('span'); right.className='catalog-option-price';
+    var b=document.createElement('button');b.type='button';b.className='catalog-option';
+    var left=document.createElement('span');left.className='catalog-option-main';
+    var title=document.createElement('strong');title.textContent=p.name+(p.pack?' · '+p.pack:'');
+    var sub=document.createElement('small');sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
+    left.appendChild(title);left.appendChild(sub);
+    var right=document.createElement('span');right.className='catalog-option-price';
     right.textContent=(p.price==null||p.price==='')?'Price needed':money(p.price);
-    b.appendChild(left); b.appendChild(right);
+    b.appendChild(left);b.appendChild(right);
     b.addEventListener('click',function(){addProductToBill(p,1);$('#billSearch').value='';drawCatalogue();});
     cat.appendChild(b);
   });
-  $('#catalogCount').textContent=q?(out.length+' suggestions · '+store.products.length+' products in master'):'147 products available · type to search';
+  $('#catalogCount').textContent=out.length+' suggestions · '+store.products.length+' products in master';
 }
 function drawProducts(){
   var q=($('#pSearch').value||'').toLowerCase(), f=$('#pFilter').value;
@@ -1320,19 +1248,92 @@ function drawReports(){
   $('#reportCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
   var body=$('#lowRows');body.innerHTML='';store.products.filter(function(p){return Number(p.stock||0)<=5}).forEach(function(p){var tr=document.createElement('tr');[p.name,p.barcode,String(p.stock||0),p.price==null?'Not entered':money(p.price)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
 }
-var scanStream=null,scanTimer=null;
+var scanStream=null,scanTimer=null,scanBusy=false,lastScannedCode='',lastScannedAt=0,activeDetector=null;
 $('#startScan').addEventListener('click',async function(){
-  if(!('BarcodeDetector' in window)){ $('#scanStatus').textContent='This browser does not expose native barcode scanning. Use the barcode input field or a Bluetooth/USB scanner in keyboard mode.';return;}
+  if(scanStream){$('#scanStatus').textContent='Scanner is already open. Scan the next product.';return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $('#scanStatus').textContent='Camera API unavailable. Open this HTTPS site in Android Chrome and allow camera access in site settings.';
+    return;
+  }
+  if(!('BarcodeDetector' in window)){
+    $('#scanStatus').textContent='BarcodeDetector is not supported by this Android browser. Use the barcode field or a keyboard-mode scanner.';
+    return;
+  }
   try{
-    var detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','qr_code']});
-    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-    var video=$('#scanVideo');video.srcObject=scanStream;video.hidden=false;await video.play();$('#stopScan').hidden=false;
-    $('#scanStatus').textContent='Point the camera at the product barcode.';
-    async function scan(){if(!scanStream)return;try{var codes=await detector.detect(video);if(codes.length){$('#barcodeInput').value=codes[0].rawValue;barcodeLookup();stopCamera();return;}}catch(e){}scanTimer=setTimeout(scan,250);}
-    scan();
-  }catch(e){$('#scanStatus').textContent='Camera unavailable. Allow camera permission and open this page over HTTPS.';}
+    activeDetector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});
+    scanStream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:{ideal:'environment'}}
+    });
+    var video=$('#scanVideo');
+    video.srcObject=scanStream;
+    video.hidden=false;
+    await video.play();
+    $('#stopScan').hidden=false;
+    $('#startScan').textContent='Scanner is open';
+    $('#scanStatus').textContent='Camera active. Scan products one after another; tap Stop camera when finished.';
+    scanBusy=false;
+    lastScannedCode='';
+    lastScannedAt=0;
+    async function scanLoop(){
+      if(!scanStream||!activeDetector)return;
+      if(!scanBusy){
+        scanBusy=true;
+        try{
+          var codes=await activeDetector.detect(video);
+          if(codes&&codes.length){
+            var code=(codes[0].rawValue||'').trim();
+            var now=Date.now();
+            if(code&&(code!==lastScannedCode||now-lastScannedAt>1400)){
+              lastScannedCode=code;
+              lastScannedAt=now;
+              $('#barcodeInput').value=code;
+              var product=productByBarcode(code);
+              if(product){
+                addProductToBill(product,1);
+                $('#barcodeInput').value='';
+                $('#scanStatus').textContent='Added '+product.name+'. Camera remains on — scan the next product.';
+              }else{
+                $('#scanStatus').textContent='Barcode '+code+' not found. Camera remains on.';
+              }
+            }
+          }
+        }catch(e){
+          // Keep the scanner alive while a frame is temporarily unreadable.
+        }
+        scanBusy=false;
+      }
+      if(scanStream)scanTimer=setTimeout(scanLoop,220);
+    }
+    scanLoop();
+  }catch(e){
+    if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
+    scanStream=null;
+    activeDetector=null;
+    $('#scanVideo').hidden=true;
+    $('#stopScan').hidden=true;
+    $('#startScan').textContent='Open camera scanner';
+    var msg=(e&&e.name==='NotAllowedError')
+      ?'Camera permission is blocked. In Android Chrome, open Site settings → Camera → Allow, then reload this page.'
+      :(e&&e.name==='NotFoundError')
+      ?'No camera was found on this device.'
+      :'Camera could not start: '+(e&&e.message?e.message:'unknown error');
+    $('#scanStatus').textContent=msg;
+  }
 });
-function stopCamera(){if(scanTimer)clearTimeout(scanTimer);if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;$('#scanVideo').hidden=true;$('#stopScan').hidden=true;}
+function stopCamera(){
+  if(scanTimer)clearTimeout(scanTimer);
+  scanTimer=null;
+  if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
+  scanStream=null;
+  activeDetector=null;
+  scanBusy=false;
+  var video=$('#scanVideo');
+  if(video){video.pause();video.srcObject=null;video.hidden=true;}
+  $('#stopScan').hidden=true;
+  $('#startScan').textContent='Open camera scanner';
+  $('#scanStatus').textContent='Camera stopped. Tap Open camera scanner to start again.';
+}
 $('#stopScan').addEventListener('click',stopCamera);
 loadStore();drawCatalogue();drawProducts();renderSales();drawDashboard();drawReports();
 
