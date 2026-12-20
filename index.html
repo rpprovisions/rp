@@ -257,7 +257,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
 <!-- BILLING -->
 <section class="panel" id="billing">
   <h2 class="ptitle">Billing counter</h2>
-  <p class="psub">Search by English name, Tamil name, SKU or barcode. Suggestions appear from your product master as soon as you type the first letter.</p>
+  <p class="psub">Search by English name, Tamil name, SKU or barcode. The product list stays hidden until you type. Search by English name, Tamil name, SKU or barcode.</p>
   <div class="bill">
     <div class="card">
       <h3>Product lookup &amp; barcode scan</h3>
@@ -266,7 +266,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
         <div class="f"><label for="barcodeInput">Scan / enter barcode</label><input id="barcodeInput" placeholder="RP000001" autocomplete="off"></div>
       </div>
       <div class="chips" id="catalog"></div>
-      <div class="chips" style="margin-top:.5rem"><button class="btn" id="startScan">Open camera scanner</button><button class="btn" id="stopScan" hidden>Stop camera</button><span class="note" id="scanStatus">Camera support depends on Android browser and HTTPS permission.</span></div>
+      <div class="chips" style="margin-top:.5rem"><button class="btn" id="startScan">Open camera scanner</button><button class="btn" id="stopScan" hidden>Stop camera</button><span class="note" id="scanStatus">Open the camera once; it stays active until you press Stop camera.</span></div>
       <video id="scanVideo" playsinline muted hidden style="width:100%;max-width:360px;border-radius:12px;margin-top:.6rem"></video>
       <div class="note" id="catalogCount"></div>
       <div class="lines" id="lines"></div>
@@ -526,14 +526,7 @@ linesEl.addEventListener('click',function(e){
   state.rows=state.rows.filter(function(x){return String(x.id)!==id}); renderLines();
 });
 var cat=$('#catalog');
-CATALOG.forEach(function(c){
-  var b=document.createElement('button'); b.className='chip'; b.textContent=c.n;
-  b.addEventListener('click',function(){
-    state.rows.push(newRow({n:c.n,u:c.u,r:c.r,g:c.g,q:1})); renderLines();
-    var last=linesEl.lastElementChild; if(last){var q=$('[data-k=qty]',last); if(q){q.focus();q.select()}}
-  });
-  cat.appendChild(b);
-});
+/* Legacy demo catalogue buttons removed; use the real product master search. */
 $('#addLine').addEventListener('click',function(){state.rows.push(newRow({u:'kg'}));renderLines();var l=linesEl.lastElementChild;if(l){$('[data-k=name]',l).focus()}});
 $('#clearBill').addEventListener('click',function(){state.rows=[];state.ret=[];$('#exOn').checked=false;$('#exPanel').hidden=true;$('#retReason').value='';$('#bdVal').value='';$('#recv').value='';renderRet();renderLines()});
 
@@ -560,14 +553,7 @@ retEl.addEventListener('click',function(e){
   var id=b.closest('.line').dataset.id;
   state.ret=state.ret.filter(function(x){return String(x.id)!==id}); renderRet();
 });
-CATALOG.forEach(function(c){
-  var b=document.createElement('button'); b.className='chip'; b.textContent=c.n;
-  b.addEventListener('click',function(){
-    state.ret.push(newRow({n:c.n,u:c.u,r:c.r,g:c.g,q:1})); renderRet();
-    var last=retEl.lastElementChild; if(last){var q=$('[data-k=qty]',last); if(q){q.focus();q.select()}}
-  });
-  $('#retCatalog').appendChild(b);
-});
+/* Legacy demo catalogue buttons removed; use the real product master search. */
 $('#addRet').addEventListener('click',function(){state.ret.push(newRow({u:'kg'}));renderRet();var l=retEl.lastElementChild;if(l){$('[data-k=name]',l).focus()}});
 function onEx(){ $('#exPanel').hidden=!$('#exOn').checked; if($('#exOn').checked) renderRet(); else calc(); }
 
@@ -1130,45 +1116,7 @@ function addProductToBill(p,qty){
   renderLines();
   location.hash='billing';
 }
-function drawCatalogue(){
-  var q=($('#billSearch').value||'').trim().toLocaleLowerCase();
-  cat.innerHTML='';
-  cat.classList.add('catalog-suggestions');
-  if(!q){
-    $('#catalogCount').textContent='147 products in stock list · type to search';
-    return;
-  }
-  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
-  var out=store.products.filter(function(p){return fields(p).includes(q)});
-  function rank(p){
-    var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
-        s=(p.sku||'').toLocaleLowerCase(), bc=(p.barcode||'').toLocaleLowerCase();
-    if(n.startsWith(q)||t.startsWith(q)||s.startsWith(q)||bc.startsWith(q))return 0;
-    if(n.split(/\s+/).some(function(w){return w.startsWith(q)}))return 1;
-    return 2;
-  }
-  out.sort(function(a,b){return rank(a)-rank(b)||(a.name||'').localeCompare(b.name||'')});
-  out=out.slice(0,24);
-  if(!out.length){
-    var empty=document.createElement('div');
-    empty.className='catalog-hint';
-    empty.textContent='No matching product. Try another spelling or scan the barcode.';
-    cat.appendChild(empty);
-  }
-  out.forEach(function(p){
-    var b=document.createElement('button');b.type='button';b.className='catalog-option';
-    var left=document.createElement('span');left.className='catalog-option-main';
-    var title=document.createElement('strong');title.textContent=p.name+(p.pack?' · '+p.pack:'');
-    var sub=document.createElement('small');sub.textContent=(p.tamil||'')+' · '+p.sku+' · '+(p.loose?'Loose / kg':'Packaged');
-    left.appendChild(title);left.appendChild(sub);
-    var right=document.createElement('span');right.className='catalog-option-price';
-    right.textContent=(p.price==null||p.price==='')?'Price needed':money(p.price);
-    b.appendChild(left);b.appendChild(right);
-    b.addEventListener('click',function(){addProductToBill(p,1);$('#billSearch').value='';drawCatalogue();});
-    cat.appendChild(b);
-  });
-  $('#catalogCount').textContent=out.length+' suggestions · '+store.products.length+' products in master';
-}
+/* Duplicate drawCatalogue removed; the search-only renderer above is authoritative. */
 function drawProducts(){
   var q=($('#pSearch').value||'').toLowerCase(), f=$('#pFilter').value;
   var list=store.products.filter(function(p){
@@ -1250,31 +1198,38 @@ function drawReports(){
 }
 var scanStream=null,scanTimer=null,scanBusy=false,lastScannedCode='',lastScannedAt=0,activeDetector=null;
 $('#startScan').addEventListener('click',async function(){
-  if(scanStream){$('#scanStatus').textContent='Scanner is already open. Scan the next product.';return;}
+  if(scanStream){$('#scanStatus').textContent='Camera is already open. Scan the next product.';return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    $('#scanStatus').textContent='Camera API unavailable. Open this HTTPS site in Android Chrome and allow camera access in site settings.';
+    $('#scanStatus').textContent='Camera API unavailable in this browser. Open this HTTPS site in current Android Chrome.';
     return;
   }
   if(!('BarcodeDetector' in window)){
-    $('#scanStatus').textContent='BarcodeDetector is not supported by this Android browser. Use the barcode field or a keyboard-mode scanner.';
+    $('#scanStatus').textContent='Barcode scanning is not supported by this browser. Use the barcode field or a Bluetooth scanner in keyboard mode.';
     return;
   }
   try{
-    activeDetector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});
-    scanStream=await navigator.mediaDevices.getUserMedia({
-      audio:false,
-      video:{facingMode:{ideal:'environment'}}
-    });
+    // Ask for the rear camera. If exact environment selection is unsupported,
+    // retry with a general video request without asking for permission twice.
+    try{
+      scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+    }catch(firstCameraError){
+      if(firstCameraError && (firstCameraError.name==='OverconstrainedError'||firstCameraError.name==='NotFoundError')){
+        scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+      }else{throw firstCameraError;}
+    }
+    var supported=await BarcodeDetector.getSupportedFormats();
+    var wanted=['code_128','ean_13','ean_8','upc_a','upc_e','itf'];
+    var formats=wanted.filter(function(f){return supported.indexOf(f)>=0});
+    if(!formats.length)throw new Error('Camera opened, but this browser has no supported retail barcode formats.');
+    activeDetector=new BarcodeDetector({formats:formats});
     var video=$('#scanVideo');
     video.srcObject=scanStream;
     video.hidden=false;
     await video.play();
     $('#stopScan').hidden=false;
     $('#startScan').textContent='Scanner is open';
-    $('#scanStatus').textContent='Camera active. Scan products one after another; tap Stop camera when finished.';
-    scanBusy=false;
-    lastScannedCode='';
-    lastScannedAt=0;
+    $('#scanStatus').textContent='Camera active — scan products continuously. Tap Stop camera when finished.';
+    scanBusy=false;lastScannedCode='';lastScannedAt=0;
     async function scanLoop(){
       if(!scanStream||!activeDetector)return;
       if(!scanBusy){
@@ -1282,42 +1237,40 @@ $('#startScan').addEventListener('click',async function(){
         try{
           var codes=await activeDetector.detect(video);
           if(codes&&codes.length){
-            var code=(codes[0].rawValue||'').trim();
-            var now=Date.now();
-            if(code&&(code!==lastScannedCode||now-lastScannedAt>1400)){
-              lastScannedCode=code;
-              lastScannedAt=now;
+            var code=(codes[0].rawValue||'').trim(),now=Date.now();
+            if(code&&(code!==lastScannedCode||now-lastScannedAt>1300)){
+              lastScannedCode=code;lastScannedAt=now;
               $('#barcodeInput').value=code;
               var product=productByBarcode(code);
               if(product){
                 addProductToBill(product,1);
                 $('#barcodeInput').value='';
-                $('#scanStatus').textContent='Added '+product.name+'. Camera remains on — scan the next product.';
+                $('#scanStatus').textContent='Added '+product.name+' — camera remains active. Scan the next product.';
               }else{
-                $('#scanStatus').textContent='Barcode '+code+' not found. Camera remains on.';
+                $('#scanStatus').textContent='Barcode '+code+' not found — camera remains active.';
               }
             }
           }
-        }catch(e){
-          // Keep the scanner alive while a frame is temporarily unreadable.
-        }
+        }catch(frameError){ /* Ignore unreadable frames; keep scanning. */ }
         scanBusy=false;
       }
-      if(scanStream)scanTimer=setTimeout(scanLoop,220);
+      if(scanStream)scanTimer=setTimeout(scanLoop,180);
     }
     scanLoop();
   }catch(e){
     if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
-    scanStream=null;
-    activeDetector=null;
-    $('#scanVideo').hidden=true;
-    $('#stopScan').hidden=true;
-    $('#startScan').textContent='Open camera scanner';
-    var msg=(e&&e.name==='NotAllowedError')
-      ?'Camera permission is blocked. In Android Chrome, open Site settings → Camera → Allow, then reload this page.'
-      :(e&&e.name==='NotFoundError')
-      ?'No camera was found on this device.'
-      :'Camera could not start: '+(e&&e.message?e.message:'unknown error');
+    scanStream=null;activeDetector=null;
+    var video=$('#scanVideo');if(video){video.pause();video.srcObject=null;video.hidden=true;}
+    $('#stopScan').hidden=true;$('#startScan').textContent='Open camera scanner';
+    var msg=e&&e.name==='NotAllowedError'
+      ?'Camera permission denied by browser. Check Android Chrome → Site settings → Camera → Allow.'
+      :e&&e.name==='NotReadableError'
+      ?'Camera is busy in another app or tab. Close other camera apps and try again.'
+      :e&&e.name==='NotFoundError'
+      ?'No camera device was found.'
+      :e&&e.name==='OverconstrainedError'
+      ?'Requested camera is unavailable on this device.'
+      :'Scanner could not start: '+(e&&e.message?e.message:String(e));
     $('#scanStatus').textContent=msg;
   }
 });
@@ -1325,9 +1278,7 @@ function stopCamera(){
   if(scanTimer)clearTimeout(scanTimer);
   scanTimer=null;
   if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
-  scanStream=null;
-  activeDetector=null;
-  scanBusy=false;
+  scanStream=null;activeDetector=null;scanBusy=false;
   var video=$('#scanVideo');
   if(video){video.pause();video.srcObject=null;video.hidden=true;}
   $('#stopScan').hidden=true;
