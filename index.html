@@ -664,7 +664,7 @@ on('#incl',calc); on('#bdVal',calc); on('#bdType',calc); on('#recv',change); on(
 
 function toast(m){var t=$('#toast');t.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(function(){t.textContent=''},3500)}
 $('#copyBill').addEventListener('click',function(){
-  if(!lastBill||!(lastBill.items||lastBill.retCount)){toast('Add at least one item first.');return}
+  if(!lastBill||!((lastBill.items>0)||lastBill.retCount)){toast('Add at least one item first.');return}
   var d=new Date(), L=[];
   L.push('RP Provisions and Organics');
   L.push(d.toLocaleDateString('en-IN')+'  '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
@@ -956,7 +956,7 @@ $('#salesCsv').addEventListener('click',function(){
   var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RP-Sales.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);
 });
 $('#completeSale').addEventListener('click',function(){
-  if(!lastBill||!lastBill.items||!lastBill.items.length){toast('Add items before completing the sale.');return;}
+  if(!lastBill||!lastBill.items||lastBill.items<1){toast('Add at least one product with a quantity and rate before completing the sale.');return;}
   var total=Number(lastBill.rounded||0);if(total<0){toast('A refund / exchange bill cannot be completed through this sale button yet.');return;}
   var bill=($('#billno').value||'').trim()||('RP-'+String(store.nextBill++).padStart(5,'0'));
   if(store.sales.some(function(s){return s.bill===bill})){toast('This bill number already exists. Use a new bill number.');return;}
@@ -1099,19 +1099,24 @@ function pdfBill(){
   if(b.incl){doc.text('Rates shown include GST.',M,y);y+=4.5}
   doc.text('Thank you. Visit again.',M,y);
   doc.setTextColor(0);
-  return doc.output('arraybuffer');
+  return doc;
 }
 $('#savePdf').addEventListener('click',function(){
-  if(!lastBill||!(lastBill.items||lastBill.retCount)){toast('Add at least one item first.');return}
-  var buf=null; try{buf=pdfBill()}catch(e){buf=null}
-  if(!buf){toast('Could not create the PDF. Check your internet connection and reload the page.');return}
-  if(!dl){toast('PDF export is not available in this browser view. Use Copy text or your browser Print option.');return}
+  if(!lastBill||!((lastBill.items>0)||lastBill.retCount)){toast('Add at least one item first.');return}
+  var doc=null; try{doc=pdfBill()}catch(e){doc=null}
+  if(!doc){toast('Could not create the PDF. Check your internet connection and reload the page.');return}
   var d=new Date(), p=function(n){return String(n).padStart(2,'0')};
   var name='RP-Bill-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.pdf';
-  dl.save({filename:name,data:buf}).then(function(){toast('PDF saved. Share it from your files or the share sheet.')},function(e){
-    var c=e&&e.code; if(c==='declined') return;
-    toast(c==='host_unavailable'?'This app cannot save files. Open the page in a browser to save the PDF.':'Could not save the PDF. Try again.');
-  });
+  if(dl && typeof dl.save==='function'){
+    try{
+      var data=doc.output('arraybuffer');
+      dl.save({filename:name,data:data}).then(function(){toast('PDF saved. Share it from your files or the share sheet.')},function(){doc.save(name)});
+    }catch(e){doc.save(name)}
+  } else {
+    // Normal HTTPS browsers, including GitHub Pages on Android Chrome.
+    doc.save(name);
+    toast('PDF download started.');
+  }
 });
 
 
@@ -1232,7 +1237,7 @@ $('#salesCsv').addEventListener('click',function(){
   var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RP-Sales.csv';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);
 });
 $('#completeSale').addEventListener('click',function(){
-  if(!lastBill||!lastBill.items||!lastBill.items.length){toast('Add items before completing the sale.');return;}
+  if(!lastBill||!lastBill.items||lastBill.items<1){toast('Add at least one product with a quantity and rate before completing the sale.');return;}
   var total=Number(lastBill.rounded||0);if(total<0){toast('A refund / exchange bill cannot be completed through this sale button yet.');return;}
   var bill=($('#billno').value||'').trim()||('RP-'+String(store.nextBill++).padStart(5,'0'));
   if(store.sales.some(function(s){return s.bill===bill})){toast('This bill number already exists. Use a new bill number.');return;}
