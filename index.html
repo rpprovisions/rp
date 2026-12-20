@@ -14,8 +14,7 @@
 .catalog-hint{padding:.75rem .85rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.82rem;background:var(--soft)}
 @media(min-width:760px){.catalog-suggestions{grid-template-columns:1fr 1fr}}
 
-</style><script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
-</head><body>
+</style></head><body>
 <title>RP Provisions and Organics — Counter Hub</title>
 <meta name="claude:search" content="Counter calculator hub for RP Provisions and Organics, a departmental store. Has a billing counter with GST and change that saves the bill as a PDF, handles exchanges and returns, weight to price, GST calculator, discounts and offers, margin, pack price comparison and a keypad calculator. Looks like a clean point-of-sale helper in green and turmeric.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -992,119 +991,19 @@ function drawReports(){
   $('#reportCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
   var body=$('#lowRows');body.innerHTML='';store.products.filter(function(p){return Number(p.stock||0)<=5}).forEach(function(p){var tr=document.createElement('tr');[p.name,p.barcode,String(p.stock||0),p.price==null?'Not entered':money(p.price)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
 }
-var scanStream=null,scanTimer=null,scanBusy=false,lastScannedCode='',lastScannedAt=0,activeDetector=null,zxingReader=null,zxingControls=null;
-function handleScannedBarcode(code){
-  code=(code||'').trim();
-  var now=Date.now();
-  if(!code || (code===lastScannedCode && now-lastScannedAt<1300))return;
-  lastScannedCode=code; lastScannedAt=now;
-  $('#barcodeInput').value=code;
-  var product=productByBarcode(code);
-  if(product){
-    addProductToBill(product,1);
-    $('#barcodeInput').value='';
-    $('#scanStatus').textContent='Added '+product.name+' — scanner remains active. Scan the next product.';
-  }else{
-    $('#scanStatus').textContent='Barcode '+code+' not found. Scanner remains active.';
-  }
-}
+var scanStream=null,scanTimer=null;
 $('#startScan').addEventListener('click',async function(){
-  if(scanStream || zxingControls){$('#scanStatus').textContent='Scanner is already open. Scan the next product.';return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    $('#scanStatus').textContent='Camera access is unavailable. Open this site over HTTPS and allow camera permission.';
-    return;
-  }
-  $('#scanStatus').textContent='Starting camera…';
-  $('#startScan').textContent='Starting…';
-  $('#stopScan').hidden=false;
+  if(!('BarcodeDetector' in window)){ $('#scanStatus').textContent='This browser does not expose native barcode scanning. Use the barcode input field or a Bluetooth/USB scanner in keyboard mode.';return;}
   try{
-    var video=$('#scanVideo');
-    video.hidden=false;
-    video.setAttribute('playsinline','true');
-    video.setAttribute('webkit-playsinline','true');
-    video.muted=true;
-    lastScannedCode=''; lastScannedAt=0;
-
-    // Preferred engine: native BarcodeDetector when available.
-    if('BarcodeDetector' in window){
-      try{
-        activeDetector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});
-        scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-        video.srcObject=scanStream;
-        await video.play();
-        $('#startScan').textContent='Scanner is open';
-        $('#scanStatus').textContent='Scanner active — scan products one after another.';
-        scanBusy=false;
-        async function nativeLoop(){
-          if(!scanStream||!activeDetector)return;
-          if(!scanBusy){
-            scanBusy=true;
-            try{
-              var codes=await activeDetector.detect(video);
-              if(codes&&codes.length)handleScannedBarcode(codes[0].rawValue);
-            }catch(e){}
-            scanBusy=false;
-          }
-          if(scanStream)scanTimer=setTimeout(nativeLoop,220);
-        }
-        nativeLoop();
-        return;
-      }catch(nativeError){
-        if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;}
-        activeDetector=null;
-      }
-    }
-
-    // Cross-browser fallback for iPhone Safari and browsers without BarcodeDetector.
-    if(!window.ZXing || !window.ZXing.BrowserMultiFormatReader){
-      throw new Error('Barcode library did not load. Check internet connection and reload.');
-    }
-    var hints=new Map();
-    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[
-      ZXing.BarcodeFormat.CODE_128,
-      ZXing.BarcodeFormat.EAN_13,
-      ZXing.BarcodeFormat.EAN_8,
-      ZXing.BarcodeFormat.UPC_A,
-      ZXing.BarcodeFormat.UPC_E,
-      ZXing.BarcodeFormat.ITF
-    ]);
-    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-    zxingReader=new ZXing.BrowserMultiFormatReader(hints,350);
-    // Request the rear/environment camera directly. This avoids choosing the
-    // front camera when iOS hides camera labels before permission is granted.
-    zxingControls=await zxingReader.decodeFromConstraints(
-      {audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1920},height:{ideal:1080}}},
-      video,
-      function(result,err){
-        if(result)handleScannedBarcode(result.getText());
-      }
-    );
-    $('#startScan').textContent='Scanner is open';
-    $('#scanStatus').textContent='iPhone scanner active. Hold the barcode steady, keep it well lit and fill the scan area. Scan products one after another.';
-  }catch(e){
-    if(zxingControls){try{zxingControls.stop()}catch(x){} zxingControls=null;}
-    if(zxingReader){try{zxingReader.reset()}catch(x){} zxingReader=null;}
-    if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;}
-    activeDetector=null;
-    $('#stopScan').hidden=true;
-    $('#startScan').textContent='Open camera scanner';
-    $('#scanVideo').hidden=true;
-    $('#scanStatus').textContent='Could not start camera scanner. Allow camera access for Safari/Chrome and reload the page. If the library did not load, check internet connection.';
-  }
+    var detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','qr_code']});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    var video=$('#scanVideo');video.srcObject=scanStream;video.hidden=false;await video.play();$('#stopScan').hidden=false;
+    $('#scanStatus').textContent='Point the camera at the product barcode.';
+    async function scan(){if(!scanStream)return;try{var codes=await detector.detect(video);if(codes.length){$('#barcodeInput').value=codes[0].rawValue;barcodeLookup();stopCamera();return;}}catch(e){}scanTimer=setTimeout(scan,250);}
+    scan();
+  }catch(e){$('#scanStatus').textContent='Camera unavailable. Allow camera permission and open this page over HTTPS.';}
 });
-function stopCamera(){
-  if(scanTimer)clearTimeout(scanTimer);
-  scanTimer=null;
-  if(zxingControls){try{zxingControls.stop()}catch(e){} zxingControls=null;}
-  if(zxingReader){try{zxingReader.reset()}catch(e){} zxingReader=null;}
-  if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
-  scanStream=null; activeDetector=null; scanBusy=false;
-  var video=$('#scanVideo');
-  if(video){video.pause();video.srcObject=null;video.hidden=true;}
-  $('#stopScan').hidden=true;
-  $('#startScan').textContent='Open camera scanner';
-  $('#scanStatus').textContent='Camera stopped. Tap Open camera scanner to start again.';
-}
+function stopCamera(){if(scanTimer)clearTimeout(scanTimer);if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;$('#scanVideo').hidden=true;$('#stopScan').hidden=true;}
 $('#stopScan').addEventListener('click',stopCamera);
 loadStore();drawCatalogue();drawProducts();renderSales();drawDashboard();drawReports();
 
@@ -1373,105 +1272,19 @@ function drawReports(){
   $('#reportCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
   var body=$('#lowRows');body.innerHTML='';store.products.filter(function(p){return Number(p.stock||0)<=5}).forEach(function(p){var tr=document.createElement('tr');[p.name,p.barcode,String(p.stock||0),p.price==null?'Not entered':money(p.price)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
 }
-var scanStream=null,scanTimer=null,scanBusy=false,lastScannedCode='',lastScannedAt=0,activeDetector=null,zxingReader=null,zxingControls=null;
-function handleScannedBarcode(code){
-  code=(code||'').trim();
-  var now=Date.now();
-  if(!code || (code===lastScannedCode && now-lastScannedAt<1300))return;
-  lastScannedCode=code; lastScannedAt=now;
-  $('#barcodeInput').value=code;
-  var product=productByBarcode(code);
-  if(product){
-    addProductToBill(product,1);
-    $('#barcodeInput').value='';
-    $('#scanStatus').textContent='Added '+product.name+' — scanner remains active. Scan the next product.';
-  }else{
-    $('#scanStatus').textContent='Barcode '+code+' not found. Scanner remains active.';
-  }
-}
+var scanStream=null,scanTimer=null;
 $('#startScan').addEventListener('click',async function(){
-  if(scanStream || zxingControls){$('#scanStatus').textContent='Scanner is already open. Scan the next product.';return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    $('#scanStatus').textContent='Camera access is unavailable. Open this site over HTTPS and allow camera permission.';
-    return;
-  }
-  $('#scanStatus').textContent='Starting camera…';
-  $('#startScan').textContent='Starting…';
-  $('#stopScan').hidden=false;
+  if(!('BarcodeDetector' in window)){ $('#scanStatus').textContent='This browser does not expose native barcode scanning. Use the barcode input field or a Bluetooth/USB scanner in keyboard mode.';return;}
   try{
-    var video=$('#scanVideo');
-    video.hidden=false;
-    video.setAttribute('playsinline','true');
-    video.setAttribute('webkit-playsinline','true');
-    video.muted=true;
-    lastScannedCode=''; lastScannedAt=0;
-
-    // Preferred engine: native BarcodeDetector when available.
-    if('BarcodeDetector' in window){
-      try{
-        activeDetector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});
-        scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-        video.srcObject=scanStream;
-        await video.play();
-        $('#startScan').textContent='Scanner is open';
-        $('#scanStatus').textContent='Scanner active — scan products one after another.';
-        scanBusy=false;
-        async function nativeLoop(){
-          if(!scanStream||!activeDetector)return;
-          if(!scanBusy){
-            scanBusy=true;
-            try{
-              var codes=await activeDetector.detect(video);
-              if(codes&&codes.length)handleScannedBarcode(codes[0].rawValue);
-            }catch(e){}
-            scanBusy=false;
-          }
-          if(scanStream)scanTimer=setTimeout(nativeLoop,220);
-        }
-        nativeLoop();
-        return;
-      }catch(nativeError){
-        if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;}
-        activeDetector=null;
-      }
-    }
-
-    // Cross-browser fallback for iPhone Safari and browsers without BarcodeDetector.
-    if(!window.ZXing || !window.ZXing.BrowserMultiFormatReader){
-      throw new Error('Barcode library did not load. Check internet connection and reload.');
-    }
-    zxingReader=new ZXing.BrowserMultiFormatReader();
-    var devices=await zxingReader.listVideoInputDevices();
-    var rear=devices.find(function(d){return /back|rear|environment/i.test(d.label||'')})||devices[devices.length-1];
-    zxingControls=await zxingReader.decodeFromVideoDevice(rear?rear.deviceId:undefined,video,function(result,err){
-      if(result)handleScannedBarcode(result.getText());
-    });
-    $('#startScan').textContent='Scanner is open';
-    $('#scanStatus').textContent='iPhone scanner active. Hold the barcode steady, keep it well lit and fill the scan area. Scan products one after another.';
-  }catch(e){
-    if(zxingControls){try{zxingControls.stop()}catch(x){} zxingControls=null;}
-    if(zxingReader){try{zxingReader.reset()}catch(x){} zxingReader=null;}
-    if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;}
-    activeDetector=null;
-    $('#stopScan').hidden=true;
-    $('#startScan').textContent='Open camera scanner';
-    $('#scanVideo').hidden=true;
-    $('#scanStatus').textContent='Could not start camera scanner. Allow camera access for Safari/Chrome and reload the page. If the library did not load, check internet connection.';
-  }
+    var detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','qr_code']});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    var video=$('#scanVideo');video.srcObject=scanStream;video.hidden=false;await video.play();$('#stopScan').hidden=false;
+    $('#scanStatus').textContent='Point the camera at the product barcode.';
+    async function scan(){if(!scanStream)return;try{var codes=await detector.detect(video);if(codes.length){$('#barcodeInput').value=codes[0].rawValue;barcodeLookup();stopCamera();return;}}catch(e){}scanTimer=setTimeout(scan,250);}
+    scan();
+  }catch(e){$('#scanStatus').textContent='Camera unavailable. Allow camera permission and open this page over HTTPS.';}
 });
-function stopCamera(){
-  if(scanTimer)clearTimeout(scanTimer);
-  scanTimer=null;
-  if(zxingControls){try{zxingControls.stop()}catch(e){} zxingControls=null;}
-  if(zxingReader){try{zxingReader.reset()}catch(e){} zxingReader=null;}
-  if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});
-  scanStream=null; activeDetector=null; scanBusy=false;
-  var video=$('#scanVideo');
-  if(video){video.pause();video.srcObject=null;video.hidden=true;}
-  $('#stopScan').hidden=true;
-  $('#startScan').textContent='Open camera scanner';
-  $('#scanStatus').textContent='Camera stopped. Tap Open camera scanner to start again.';
-}
+function stopCamera(){if(scanTimer)clearTimeout(scanTimer);if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;$('#scanVideo').hidden=true;$('#stopScan').hidden=true;}
 $('#stopScan').addEventListener('click',stopCamera);
 loadStore();drawCatalogue();drawProducts();renderSales();drawDashboard();drawReports();
 
