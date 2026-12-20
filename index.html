@@ -1059,14 +1059,28 @@ $('#startScan').addEventListener('click',async function(){
     if(!window.ZXing || !window.ZXing.BrowserMultiFormatReader){
       throw new Error('Barcode library did not load. Check internet connection and reload.');
     }
-    zxingReader=new ZXing.BrowserMultiFormatReader();
-    var devices=await zxingReader.listVideoInputDevices();
-    var rear=devices.find(function(d){return /back|rear|environment/i.test(d.label||'')})||devices[devices.length-1];
-    zxingControls=await zxingReader.decodeFromVideoDevice(rear?rear.deviceId:undefined,video,function(result,err){
-      if(result)handleScannedBarcode(result.getText());
-    });
+    var hints=new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[
+      ZXing.BarcodeFormat.CODE_128,
+      ZXing.BarcodeFormat.EAN_13,
+      ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.UPC_A,
+      ZXing.BarcodeFormat.UPC_E,
+      ZXing.BarcodeFormat.ITF
+    ]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+    zxingReader=new ZXing.BrowserMultiFormatReader(hints,350);
+    // Request the rear/environment camera directly. This avoids choosing the
+    // front camera when iOS hides camera labels before permission is granted.
+    zxingControls=await zxingReader.decodeFromConstraints(
+      {audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1920},height:{ideal:1080}}},
+      video,
+      function(result,err){
+        if(result)handleScannedBarcode(result.getText());
+      }
+    );
     $('#startScan').textContent='Scanner is open';
-    $('#scanStatus').textContent='iPhone-compatible scanner active — scan products one after another.';
+    $('#scanStatus').textContent='iPhone scanner active. Hold the barcode steady, keep it well lit and fill the scan area. Scan products one after another.';
   }catch(e){
     if(zxingControls){try{zxingControls.stop()}catch(x){} zxingControls=null;}
     if(zxingReader){try{zxingReader.reset()}catch(x){} zxingReader=null;}
@@ -1433,7 +1447,7 @@ $('#startScan').addEventListener('click',async function(){
       if(result)handleScannedBarcode(result.getText());
     });
     $('#startScan').textContent='Scanner is open';
-    $('#scanStatus').textContent='iPhone-compatible scanner active — scan products one after another.';
+    $('#scanStatus').textContent='iPhone scanner active. Hold the barcode steady, keep it well lit and fill the scan area. Scan products one after another.';
   }catch(e){
     if(zxingControls){try{zxingControls.stop()}catch(x){} zxingControls=null;}
     if(zxingReader){try{zxingReader.reset()}catch(x){} zxingReader=null;}
