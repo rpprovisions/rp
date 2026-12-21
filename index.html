@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RP Counter Hub</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1E5A3A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RP Hub"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 #productRows td:first-child{white-space:normal;min-width:150px}
 #productRows td,#salesRows td,#lowRows td{padding:.6rem .5rem}
 #scanVideo{background:#101810}
@@ -446,7 +446,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
 
 <div class="totalbar" aria-hidden="true"><span id="tbarL">Amount to pay</span><b id="tbar">₹0</b></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1084,8 +1084,11 @@ $('#savePdf').addEventListener('click',function(){
     }catch(e){doc.save(name)}
   } else {
     // Normal HTTPS browsers, including GitHub Pages on Android Chrome.
-    doc.save(name);
-    toast('PDF download started.');
+    var blob=doc.output('blob'), file=null;
+    try{file=new File([blob],name,{type:'application/pdf'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'RP Provisions bill'}).catch(function(){});
+    } else { doc.save(name); toast('PDF download started.'); }
   }
 });
 
@@ -1187,4 +1190,4 @@ kRender();
 })();
 </script>
 
-</body></html>
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>

@@ -1,0 +1,14 @@
+RP Counter Hub - app files
+
+1. Put ALL these files online with https (free):
+   - Netlify Drop: go to app.netlify.com/drop, drag the whole folder in. You get a link.
+   - or GitHub Pages: upload the files to a repository, turn on Pages.
+2. Open the link on the phone.
+   - Android (Chrome): menu > Install app.
+   - iPhone (Safari): Share > Add to Home Screen.
+3. After the first open, it also works without internet.
+
+Notes:
+- Data is saved on that phone only (local storage). Use Backup in the hub often.
+- Camera barcode scan needs the https link. It does not work from a file.
+- iPhone Safari cannot scan barcodes with the camera yet. Android Chrome can.
