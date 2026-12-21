@@ -16,7 +16,7 @@
 
 </style></head><body>
 <title>RP Provisions and Organics — Counter Hub</title>
-<meta name="claude:search" content="Counter calculator hub for RP Provisions and Organics, a departmental store. Has a billing counter with GST and change that saves the bill as a PDF, handles exchanges and returns, weight to price, GST calculator, discounts and offers, margin, pack price comparison and a keypad calculator. Looks like a clean point-of-sale helper in green and turmeric.">
+<meta name="claude:search" content="Counter calculator hub for RP Provisions and Organics, a departmental store. Has a billing counter with change that saves the bill as a PDF, handles exchanges and returns, weight to price, GST calculator, discounts and offers, margin, pack price comparison and a keypad calculator. Looks like a clean point-of-sale helper in green and turmeric.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -117,6 +117,7 @@ th{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text
 .line .x{grid-column:span 1;align-self:end;justify-self:end;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--chili);font-size:1.2rem;line-height:1}
 .line .qty,.line .rate{grid-column:span 3}
 .line .gst,.line .disc{grid-column:span 2}
+.line .gst{display:none}
 .line .amt{grid-column:span 2;text-align:right;align-self:end;padding-bottom:.55rem}
 .line .amt span{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
 .line .amt b{font:700 1.05rem var(--display);font-variant-numeric:tabular-nums}
@@ -184,7 +185,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
     <button class="tab" role="tab" data-tab="sales">Sales history</button>
     <button class="tab" role="tab" data-tab="reports">Reports</button>
     <button class="tab" role="tab" data-tab="weight">Weight &amp; price</button>
-    <button class="tab" role="tab" data-tab="gst">GST</button>
+    
     <button class="tab" role="tab" data-tab="offers">Offers</button>
     <button class="tab" role="tab" data-tab="margin">Margin</button>
     <button class="tab" role="tab" data-tab="compare">Compare packs</button>
@@ -231,7 +232,6 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
       <div class="f"><label>Purchase cost (₹)</label><input id="editCost" type="number" min="0" step=".01" inputmode="decimal" placeholder="Optional"></div>
       <div class="f"><label>Stock quantity</label><input id="editStock" type="number" min="0" step="any" inputmode="decimal"></div>
       <div class="f"><label>Stock unit</label><input id="editStockUnit" placeholder="piece / kg / g"></div>
-      <div class="f"><label>GST rate (%)</label><input id="editGst" type="number" min="0" step="any" value="0"></div>
     </div>
     <div class="chips" style="margin-top:.8rem"><button class="btn pri" id="saveProduct">Save product</button><span class="note" id="editStatus">Choose Edit from a product row.</span></div>
   </div>
@@ -278,7 +278,6 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
           <div class="f"><label for="newName">Name</label><input id="newName" placeholder="e.g. Britannia Good Day 60 g"></div>
           <div class="f"><label for="newPrice">Price (₹)</label><input id="newPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
           <div class="f"><label for="newType">Sold as</label><select id="newType"><option value="pc">Piece / pack</option><option value="kg">Loose per kg</option></select></div>
-          <div class="f"><label for="newGst">GST (%)</label><input id="newGst" type="number" min="0" step="any" value="0"></div>
         </div>
         <div class="chips" style="margin-top:.6rem"><button class="btn pri" id="newAdd">Add product &amp; bill it</button><button class="btn" id="linkCancel">Cancel</button></div>
       </div>
@@ -289,7 +288,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
       <div class="exbox">
         <label class="sw"><input type="checkbox" id="exOn"> Customer is returning items (exchange)</label>
         <div id="exPanel" hidden>
-          <p class="note" style="margin:.2rem 0 .6rem">Enter each returned item at the rate and GST the customer paid. Its value is taken off the new bill. If the new items cost less, the difference is given back.</p>
+          <p class="note" style="margin:.2rem 0 .6rem">Enter each returned item at the rate the customer paid. Its value is taken off the new bill. If the new items cost less, the difference is given back.</p>
           <div class="chips" id="retCatalog"></div>
           <div class="lines" id="retLines"></div>
           <div class="chips"><button class="btn" id="addRet">+ Add returned item</button></div>
@@ -297,7 +296,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
         </div>
       </div>
       <div class="opts">
-        <label class="sw"><input type="checkbox" id="incl" checked> Rates already include GST</label>
+        <input type="checkbox" id="incl" hidden>
         <div class="f"><label for="bdVal">Discount on whole bill</label>
           <div class="pair"><input id="bdVal" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><select id="bdType" aria-label="Discount type"><option value="pct">%</option><option value="flat">₹</option></select></div></div>
       </div>
@@ -505,7 +504,7 @@ var CATALOG=[
   {n:'Wild honey',u:'kg',r:420,g:5},{n:'Turmeric powder',u:'kg',r:260,g:5},{n:'Farm eggs',u:'pc',r:8,g:0},{n:'Fresh vegetables',u:'kg',r:60,g:0}
 ];
 var seq=0, state={rows:[],ret:[]};
-function newRow(o){seq++;return {id:seq,name:o.n||'',qty:o.q==null?'':o.q,unit:o.u||'kg',rate:o.r==null?'':o.r,gst:o.g==null?5:o.g,disc:o.d||0}}
+function newRow(o){seq++;return {id:seq,name:o.n||'',qty:o.q==null?'':o.q,unit:o.u||'kg',rate:o.r==null?'':o.r,gst:0,disc:o.d||0}}
 var linesEl=$('#lines');
 
 function buildRow(r){
@@ -626,9 +625,7 @@ function calc(){
   if(ldT>0.004) lines.push(['Item discounts','- '+inr(ldT)]);
   if(bd>0.004) lines.push(['Bill discount','- '+inr(bd)]);
   if(retCount) lines.push(['Returned items (credit)','- '+inr(retNet)]);
-  lines.push([incl?'Value before GST':'Taxable value',inr(taxableT)]);
-  lines.push(['CGST',inr(taxT/2)]); lines.push(['SGST',inr(taxT/2)]);
-  lines.push(['Round off',(ro>=0?'+ ':'- ')+inr(Math.abs(ro))]);
+    lines.push(['Round off',(ro>=0?'+ ':'- ')+inr(Math.abs(ro))]);
   var sr=$('#sumRows'); sr.innerHTML='';
   lines.forEach(function(l){var d=document.createElement('div');d.className='row';var a=document.createElement('span');a.textContent=l[0];var b=document.createElement('b');b.className='tnum';b.textContent=l[1];d.appendChild(a);d.appendChild(b);sr.appendChild(d)});
   var keys=Object.keys(slabs).map(function(k){return slabs[k]}).sort(function(a,b){return a.rate-b.rate});
@@ -683,7 +680,6 @@ $('#copyBill').addEventListener('click',function(){
   if(lastBill.ldT>0.004) L.push('Item discounts: -'+nf2.format(lastBill.ldT));
   if(lastBill.bd>0.004) L.push('Bill discount: -'+nf2.format(lastBill.bd));
   if(lastBill.retCount) L.push('Returned items (credit): -'+nf2.format(lastBill.retNet));
-  L.push('CGST: '+nf2.format(lastBill.taxT/2)+'   SGST: '+nf2.format(lastBill.taxT/2));
   L.push('Round off: '+(lastBill.ro>=0?'+':'-')+nf2.format(Math.abs(lastBill.ro)));
   L.push((lastBill.rounded<0?'REFUND: Rs ':'TOTAL: Rs ')+nf0.format(Math.abs(lastBill.rounded)));
   var rec=num($('#recv').value); if(rec&&lastBill.rounded>0){L.push('Received: '+nf2.format(rec)); L.push('Change: '+nf2.format(Math.max(0,rec-lastBill.rounded)))}
@@ -868,7 +864,7 @@ var pendingCode=null;
 function showLinkBox(code){
   if(pendingCode===code&&!$('#linkBox').hidden)return;
   pendingCode=code;$('#linkCode').textContent=code;$('#linkBox').hidden=false;
-  $('#linkSearch').value='';$('#newName').value='';$('#newPrice').value='';$('#newGst').value='0';drawLinkResults();
+  $('#linkSearch').value='';$('#newName').value='';$('#newPrice').value='';drawLinkResults();
 }
 function hideLinkBox(){pendingCode=null;$('#linkBox').hidden=true}
 function drawLinkResults(){
@@ -900,7 +896,7 @@ $('#newAdd').addEventListener('click',function(){
   if(price===''||!isFinite(Number(price))){toast('Type the price.');return}
   var n=store.products.reduce(function(m,p){var x=parseInt(String(p.sku).replace(/\D/g,''),10);return x>m?x:m},0)+1;
   var sku='RP-'+String(n).padStart(6,'0'), loose=$('#newType').value==='kg';
-  var p={sku:sku,barcode:code,codes:[],name:name,tamil:'',pack:'',unitType:loose?'Loose – kg':'Piece / pack',price:Number(price),stock:0,loose:loose,cost:null,gst:Math.max(0,Number($('#newGst').value)||0),stockUnit:loose?'kg':'piece'};
+  var p={sku:sku,barcode:code,codes:[],name:name,tamil:'',pack:'',unitType:loose?'Loose – kg':'Piece / pack',price:Number(price),stock:0,loose:loose,cost:null,gst:0,stockUnit:loose?'kg':'piece'};
   store.products.push(p);persist();drawProducts();drawCatalogue();
   toast('Added '+name);hideLinkBox();beepOk();addProductToBill(p,1);
 });
@@ -979,7 +975,7 @@ var editingSku=null;
 function selectProduct(sku){
   var p=productBySku(sku);if(!p)return;editingSku=sku;
   $('#editSku').value=p.sku;$('#editBarcode').value=p.barcode;$('#editCodes').value=(p.codes||[]).join(', ');$('#editName').value=p.name;$('#editTamil').value=p.tamil||'';
-  $('#editPrice').value=p.price==null?'':p.price;$('#editCost').value=p.cost==null?'':p.cost;$('#editStock').value=p.stock||0;$('#editStockUnit').value=p.stockUnit||'';$('#editGst').value=p.gst||0;
+  $('#editPrice').value=p.price==null?'':p.price;$('#editCost').value=p.cost==null?'':p.cost;$('#editStock').value=p.stock||0;$('#editStockUnit').value=p.stockUnit||'';
   $('#editStatus').textContent='Editing '+p.name;
 }
 $('#saveProduct').addEventListener('click',function(){
@@ -989,7 +985,7 @@ $('#saveProduct').addEventListener('click',function(){
   p.price=$('#editPrice').value===''?null:Number($('#editPrice').value);
   p.cost=$('#editCost').value===''?null:Number($('#editCost').value);
   p.stock=Math.max(0,Number($('#editStock').value)||0);p.stockUnit=$('#editStockUnit').value.trim()||p.stockUnit;
-  p.gst=Math.max(0,Number($('#editGst').value)||0);persist();drawProducts();drawCatalogue();$('#editStatus').textContent='Saved locally.';
+  p.gst=0;persist();drawProducts();drawCatalogue();$('#editStatus').textContent='Saved locally.';
 });
 $('#pSearch').addEventListener('input',drawProducts);$('#pFilter').addEventListener('change',drawProducts);
 $('#billSearch').addEventListener('input',drawCatalogue);
@@ -1075,7 +1071,7 @@ function pdfBill(){
   var rsn=lat($('#retReason').value); if(b.retCount&&rsn){y+=5.5;doc.text('Return reason: '+rsn,M,y)}
   y+=4;doc.setDrawColor(120);doc.line(M,y,R,y);y+=6;
   doc.setFont('helvetica','bold');doc.setFontSize(9);
-  doc.text('Item',M,y);doc.text('Qty',100,y,{align:'right'});doc.text('Rate',136,y,{align:'right'});doc.text('GST',153,y,{align:'right'});doc.text('Amount (Rs)',R,y,{align:'right'});
+  doc.text('Item',M,y);doc.text('Qty',100,y,{align:'right'});doc.text('Rate',136,y,{align:'right'});doc.text('Amount (Rs)',R,y,{align:'right'});
   y+=2.5;doc.line(M,y,R,y);y+=5.5;
   doc.setFont('helvetica','normal');doc.setFontSize(10);
   b.rows.forEach(function(x){
@@ -1085,7 +1081,6 @@ function pdfBill(){
     doc.text(nm,M,y);
     doc.text(trim(num(x.r.qty),3)+' '+x.r.unit,100,y,{align:'right'});
     doc.text(money(num(x.r.rate))+'/'+UNITS[x.r.unit].r,136,y,{align:'right'});
-    doc.text(trim(num(x.r.gst),2)+'%',153,y,{align:'right'});
     doc.text(money(x.net),R,y,{align:'right'});
     y+=nm.length*5;
     if(num(x.r.disc)>0){doc.setFontSize(8);doc.setTextColor(110);doc.text('Discount '+trim(num(x.r.disc),2)+'% (- '+money(x.ld)+')',M,y-0.5);doc.setTextColor(0);doc.setFontSize(10);y+=3.5}
@@ -1101,8 +1096,7 @@ function pdfBill(){
       doc.text(nm,M,y);
       doc.text(trim(num(x.r.qty),3)+' '+x.r.unit,100,y,{align:'right'});
       doc.text(money(num(x.r.rate))+'/'+UNITS[x.r.unit].r,136,y,{align:'right'});
-      doc.text(trim(num(x.r.gst),2)+'%',153,y,{align:'right'});
-      doc.text('- '+money(x.net),R,y,{align:'right'});
+        doc.text('- '+money(x.net),R,y,{align:'right'});
       y+=nm.length*5;
       if(num(x.r.disc)>0){doc.setFontSize(8);doc.setTextColor(110);doc.text('Discount '+trim(num(x.r.disc),2)+'% (- '+money(x.ld)+')',M,y-0.5);doc.setTextColor(0);doc.setFontSize(10);y+=3.5}
       y+=1.5;
@@ -1114,8 +1108,6 @@ function pdfBill(){
   if(b.ldT>.004)row('Item discounts','- '+money(b.ldT));
   if(b.bd>.004)row('Bill discount','- '+money(b.bd));
   if(b.retCount)row('Returned items (credit)','- '+money(b.retNet));
-  row(b.incl?'Value before GST':'Taxable value',money(b.taxableT));
-  row('CGST',money(b.taxT/2));row('SGST',money(b.taxT/2));
   row('Round off',(b.ro>=0?'+ ':'- ')+money(Math.abs(b.ro)));
   need(14);doc.setDrawColor(30);doc.line(128,y-3.5,R,y-3.5);y+=1;
   doc.setFontSize(13);row(b.rounded<0?'REFUND':'TOTAL','Rs '+nf0.format(Math.abs(b.rounded)),true);doc.setFontSize(10);
@@ -1131,7 +1123,6 @@ function pdfBill(){
     doc.setFontSize(10);
   }
   y+=6;need(14);doc.setFontSize(9);doc.setTextColor(110);
-  if(b.incl){doc.text('Rates shown include GST.',M,y);y+=4.5}
   doc.text('Thank you. Visit again.',M,y);
   doc.setTextColor(0);
   return doc;
