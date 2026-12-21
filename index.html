@@ -224,6 +224,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
     <div class="fields">
       <div class="f"><label>SKU</label><input id="editSku" readonly></div>
       <div class="f"><label>Barcode</label><input id="editBarcode" readonly></div>
+      <div class="f" style="grid-column:span 2"><label>Extra barcodes (packet codes, comma separated)</label><input id="editCodes" placeholder="8901063093638"></div>
       <div class="f"><label>English name</label><input id="editName"></div>
       <div class="f"><label>Tamil name</label><input id="editTamil"></div>
       <div class="f"><label>Selling price (₹)</label><input id="editPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
@@ -267,6 +268,20 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
       </div>
       <div class="chips" id="catalog"></div>
       <div class="chips" style="margin-top:.5rem"><button class="btn" id="startScan">Open camera scanner</button><button class="btn" id="stopScan" hidden>Stop camera</button><span class="note" id="scanStatus">Open the camera once; it stays active until you press Stop camera.</span></div>
+      <div id="linkBox" class="card" hidden style="margin-top:.7rem;border:2px solid var(--gold)">
+        <h3 style="margin-bottom:.3rem">New barcode: <span id="linkCode"></span></h3>
+        <div class="note">This code is not in your list yet. Link it to a product, or add a new product.</div>
+        <div class="f" style="margin-top:.5rem"><label for="linkSearch">Link to existing product</label><input id="linkSearch" placeholder="Type name (English / Tamil)…" autocomplete="off"></div>
+        <div class="catalog-suggestions" id="linkResults"></div>
+        <h3 style="margin:.8rem 0 .3rem">Or add as new product</h3>
+        <div class="fields">
+          <div class="f"><label for="newName">Name</label><input id="newName" placeholder="e.g. Britannia Good Day 60 g"></div>
+          <div class="f"><label for="newPrice">Price (₹)</label><input id="newPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
+          <div class="f"><label for="newType">Sold as</label><select id="newType"><option value="pc">Piece / pack</option><option value="kg">Loose per kg</option></select></div>
+          <div class="f"><label for="newGst">GST (%)</label><input id="newGst" type="number" min="0" step="any" value="0"></div>
+        </div>
+        <div class="chips" style="margin-top:.6rem"><button class="btn pri" id="newAdd">Add product &amp; bill it</button><button class="btn" id="linkCancel">Cancel</button></div>
+      </div>
       <video id="scanVideo" playsinline muted hidden style="width:100%;max-width:360px;border-radius:12px;margin-top:.6rem"></video>
       <div class="note" id="catalogCount"></div>
       <div class="lines" id="lines"></div>
@@ -846,7 +861,49 @@ function tone(f,t0,d,type,vol){try{if(!_ac)return;var o=_ac.createOscillator(),g
 function beepOk(){audioUnlock();tone(1900,0,.12,'square',.25);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 function beepBad(){audioUnlock();tone(300,0,.18,'sawtooth',.25);tone(220,.2,.25,'sawtooth',.25);try{navigator.vibrate&&navigator.vibrate([100,60,100])}catch(e){}}
 document.addEventListener('click',audioUnlock,{once:true});document.addEventListener('touchstart',audioUnlock,{once:true});
-function productByBarcode(code){return store.products.find(function(p){return p.barcode===String(code).trim()||p.sku===String(code).trim()})}
+function productByBarcode(code){code=String(code).trim();return store.products.find(function(p){return p.barcode===code||p.sku===code||(Array.isArray(p.codes)&&p.codes.indexOf(code)>-1)})}
+
+/* ===== LINK PACKET BARCODE ===== */
+var pendingCode=null;
+function showLinkBox(code){
+  if(pendingCode===code&&!$('#linkBox').hidden)return;
+  pendingCode=code;$('#linkCode').textContent=code;$('#linkBox').hidden=false;
+  $('#linkSearch').value='';$('#newName').value='';$('#newPrice').value='';$('#newGst').value='0';drawLinkResults();
+}
+function hideLinkBox(){pendingCode=null;$('#linkBox').hidden=true}
+function drawLinkResults(){
+  var q=($('#linkSearch').value||'').toLowerCase().trim(), box=$('#linkResults');box.innerHTML='';
+  if(!q)return;
+  store.products.filter(function(p){return [p.name,p.tamil,p.sku,p.pack].join(' ').toLowerCase().indexOf(q)>-1}).slice(0,8).forEach(function(p){
+    var b=document.createElement('button');b.className='catalog-option';b.type='button';
+    var m=document.createElement('span');m.className='catalog-option-main';
+    var st=document.createElement('strong');st.textContent=p.name+(p.tamil?' / '+p.tamil:'');
+    var sm=document.createElement('small');sm.textContent=(p.pack||p.unitType||'')+' · '+p.sku;
+    m.appendChild(st);m.appendChild(sm);
+    var pr=document.createElement('span');pr.className='catalog-option-price';pr.textContent=p.price==null?'No price':money(p.price);
+    b.appendChild(m);b.appendChild(pr);
+    b.addEventListener('click',function(){linkCodeTo(p)});box.appendChild(b);
+  });
+}
+function linkCodeTo(p){
+  var code=pendingCode;if(!code)return;
+  if(productByBarcode(code)){toast('This barcode is already linked.');hideLinkBox();return}
+  p.codes=(p.codes||[]).concat([code]);persist();drawProducts();
+  toast('Linked '+code+' to '+p.name);hideLinkBox();beepOk();addProductToBill(p,1);
+}
+$('#linkSearch').addEventListener('input',drawLinkResults);
+$('#linkCancel').addEventListener('click',hideLinkBox);
+$('#newAdd').addEventListener('click',function(){
+  var code=pendingCode,name=$('#newName').value.trim(),price=$('#newPrice').value;
+  if(!code)return;
+  if(!name){toast('Type the product name.');return}
+  if(price===''||!isFinite(Number(price))){toast('Type the price.');return}
+  var n=store.products.reduce(function(m,p){var x=parseInt(String(p.sku).replace(/\D/g,''),10);return x>m?x:m},0)+1;
+  var sku='RP-'+String(n).padStart(6,'0'), loose=$('#newType').value==='kg';
+  var p={sku:sku,barcode:code,codes:[],name:name,tamil:'',pack:'',unitType:loose?'Loose – kg':'Piece / pack',price:Number(price),stock:0,loose:loose,cost:null,gst:Math.max(0,Number($('#newGst').value)||0),stockUnit:loose?'kg':'piece'};
+  store.products.push(p);persist();drawProducts();drawCatalogue();
+  toast('Added '+name);hideLinkBox();beepOk();addProductToBill(p,1);
+});
 function productBySku(sku){return store.products.find(function(p){return p.sku===sku})}
 function rowUnit(p){
   /* Loose items are billed by weight at the per-kg price. All other products are packs sold at the pack price, so they are billed as pieces. */
@@ -871,7 +928,7 @@ function drawCatalogue(){
     $('#catalogCount').textContent='147 products in stock list · type to search';
     return;
   }
-  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].join(' ').toLocaleLowerCase()};
+  var fields=function(p){return [p.name,p.tamil,p.sku,p.barcode,p.pack].concat(p.codes||[]).join(' ').toLocaleLowerCase()};
   var out=store.products.filter(function(p){return fields(p).includes(q)});
   function rank(p){
     var n=(p.name||'').toLocaleLowerCase(), t=(p.tamil||'').toLocaleLowerCase(),
@@ -921,12 +978,13 @@ function drawProducts(){
 var editingSku=null;
 function selectProduct(sku){
   var p=productBySku(sku);if(!p)return;editingSku=sku;
-  $('#editSku').value=p.sku;$('#editBarcode').value=p.barcode;$('#editName').value=p.name;$('#editTamil').value=p.tamil||'';
+  $('#editSku').value=p.sku;$('#editBarcode').value=p.barcode;$('#editCodes').value=(p.codes||[]).join(', ');$('#editName').value=p.name;$('#editTamil').value=p.tamil||'';
   $('#editPrice').value=p.price==null?'':p.price;$('#editCost').value=p.cost==null?'':p.cost;$('#editStock').value=p.stock||0;$('#editStockUnit').value=p.stockUnit||'';$('#editGst').value=p.gst||0;
   $('#editStatus').textContent='Editing '+p.name;
 }
 $('#saveProduct').addEventListener('click',function(){
   var p=productBySku(editingSku);if(!p){$('#editStatus').textContent='Choose a product first.';return;}
+  p.codes=$('#editCodes').value.split(/[\s,]+/).map(function(x){return x.trim()}).filter(function(x,i,a){return x&&a.indexOf(x)===i});
   p.name=$('#editName').value.trim()||p.name;p.tamil=$('#editTamil').value.trim();
   p.price=$('#editPrice').value===''?null:Number($('#editPrice').value);
   p.cost=$('#editCost').value===''?null:Number($('#editCost').value);
@@ -935,7 +993,7 @@ $('#saveProduct').addEventListener('click',function(){
 });
 $('#pSearch').addEventListener('input',drawProducts);$('#pFilter').addEventListener('change',drawProducts);
 $('#billSearch').addEventListener('input',drawCatalogue);
-function barcodeLookup(){var v=$('#barcodeInput').value.trim();if(!v)return;var p=productByBarcode(v);if(p){addProductToBill(p,1);beepOk();$('#barcodeInput').value='';$('#barcodeInput').focus()}else{beepBad();toast('Barcode '+v+' not found.')}}
+function barcodeLookup(){var v=$('#barcodeInput').value.trim();if(!v)return;var p=productByBarcode(v);if(p){addProductToBill(p,1);beepOk();$('#barcodeInput').value='';$('#barcodeInput').focus()}else{beepBad();showLinkBox(v);toast('Barcode '+v+' not found. Link it below.')}}
 $('#barcodeInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();barcodeLookup()}});
 $('#exportBackup').addEventListener('click',function(){downloadJson('RP-Provisions-backup-'+new Date().toISOString().slice(0,10)+'.json',store)});
 function downloadJson(name,obj){var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);}
@@ -1151,7 +1209,7 @@ $('#startScan').addEventListener('click',async function(){
                 $('#barcodeInput').value='';
                 $('#scanStatus').textContent='Added '+product.name+' — camera remains active. Scan the next product.';
               }else{
-                beepBad();$('#scanStatus').textContent='Barcode '+code+' not found — camera remains active.';
+                beepBad();showLinkBox(code);$('#scanStatus').textContent='Barcode '+code+' not found — link it or add it below. Camera remains active.';
               }
             }
           }
