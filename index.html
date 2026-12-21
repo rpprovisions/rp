@@ -839,6 +839,13 @@ function loadStore(){
 }
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(store));}catch(e){toast('Storage is full or unavailable. Export a backup.');}}
 function money(v){return '₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+/* ===== SCAN SOUND ===== */
+var _ac=null;
+function audioUnlock(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!_ac)_ac=new A();if(_ac.state==='suspended')_ac.resume()}catch(e){}}
+function tone(f,t0,d,type,vol){try{if(!_ac)return;var o=_ac.createOscillator(),g=_ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.25,_ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,_ac.currentTime+t0+d);o.connect(g);g.connect(_ac.destination);o.start(_ac.currentTime+t0);o.stop(_ac.currentTime+t0+d+.02)}catch(e){}}
+function beepOk(){audioUnlock();tone(1900,0,.12,'square',.25);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function beepBad(){audioUnlock();tone(300,0,.18,'sawtooth',.25);tone(220,.2,.25,'sawtooth',.25);try{navigator.vibrate&&navigator.vibrate([100,60,100])}catch(e){}}
+document.addEventListener('click',audioUnlock,{once:true});document.addEventListener('touchstart',audioUnlock,{once:true});
 function productByBarcode(code){return store.products.find(function(p){return p.barcode===String(code).trim()||p.sku===String(code).trim()})}
 function productBySku(sku){return store.products.find(function(p){return p.sku===sku})}
 function rowUnit(p){
@@ -928,7 +935,7 @@ $('#saveProduct').addEventListener('click',function(){
 });
 $('#pSearch').addEventListener('input',drawProducts);$('#pFilter').addEventListener('change',drawProducts);
 $('#billSearch').addEventListener('input',drawCatalogue);
-function barcodeLookup(){var v=$('#barcodeInput').value.trim();if(!v)return;var p=productByBarcode(v);if(p){addProductToBill(p,1);$('#barcodeInput').value='';$('#barcodeInput').focus()}else toast('Barcode '+v+' not found.');}
+function barcodeLookup(){var v=$('#barcodeInput').value.trim();if(!v)return;var p=productByBarcode(v);if(p){addProductToBill(p,1);beepOk();$('#barcodeInput').value='';$('#barcodeInput').focus()}else{beepBad();toast('Barcode '+v+' not found.')}}
 $('#barcodeInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();barcodeLookup()}});
 $('#exportBackup').addEventListener('click',function(){downloadJson('RP-Provisions-backup-'+new Date().toISOString().slice(0,10)+'.json',store)});
 function downloadJson(name,obj){var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);}
@@ -1140,11 +1147,11 @@ $('#startScan').addEventListener('click',async function(){
               $('#barcodeInput').value=code;
               var product=productByBarcode(code);
               if(product){
-                addProductToBill(product,1);
+                addProductToBill(product,1);beepOk();
                 $('#barcodeInput').value='';
                 $('#scanStatus').textContent='Added '+product.name+' — camera remains active. Scan the next product.';
               }else{
-                $('#scanStatus').textContent='Barcode '+code+' not found — camera remains active.';
+                beepBad();$('#scanStatus').textContent='Barcode '+code+' not found — camera remains active.';
               }
             }
           }
