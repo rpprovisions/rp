@@ -278,10 +278,10 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
 <!-- SALES -->
 <section class="panel" id="sales" hidden>
   <h2 class="ptitle">Sales &amp; transactions</h2>
-  <p class="psub">Completed sales are saved on this device. A sale is recorded only when you tap Complete sale in Billing.</p>
+  <p class="psub">Tap a bill to see what was sold. A sale is recorded only when you tap Complete sale in Billing.</p>
   <div class="card">
     <div class="row"><b id="salesCount">0 transactions</b><button class="btn sm" id="salesCsv">Export CSV</button></div>
-    <div class="tblwrap"><table><thead><tr><th>Bill</th><th>Date / time</th><th>Items</th><th>Payment</th><th>Total</th><th></th></tr></thead><tbody id="salesRows"></tbody></table></div>
+    <div class="tblwrap"><table><thead><tr><th>Bill</th><th>Date / time</th><th>Items</th><th>Total</th></tr></thead><tbody id="salesRows"></tbody></table></div>
   </div>
 </section>
 
@@ -1245,14 +1245,30 @@ $('#completeSale').addEventListener('click',function(){
 });
 function renderSales(){
   $('#salesCount').textContent=store.sales.length+' transactions';var body=$('#salesRows');body.innerHTML='';
-  store.sales.slice().reverse().forEach(function(s){var tr=document.createElement('tr');
-    [s.bill,new Date(s.date).toLocaleString('en-IN'),String(s.items.length),s.payment,money(s.total)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
-    var tdd=document.createElement('td'),db=document.createElement('button');db.className='btn sm delbtn';db.type='button';db.textContent='Delete';
+  if(!store.sales.length){var er=document.createElement('tr'),ec=document.createElement('td');ec.colSpan=4;ec.className='note';ec.textContent='No sales yet.';er.appendChild(ec);body.appendChild(er);return}
+  store.sales.slice().reverse().forEach(function(s){
+    var tr=document.createElement('tr');tr.style.cursor='pointer';tr.setAttribute('aria-expanded','false');
+    var when=new Date(s.date).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'});
+    [s.bill,when,String(s.items.length),money(s.total)].forEach(function(v,k){var td=document.createElement('td');td.textContent=v;if(k===3)td.style.fontWeight='700';tr.appendChild(td)});
+    var dr=document.createElement('tr');dr.hidden=true;
+    var dc=document.createElement('td');dc.colSpan=4;dc.style.background='var(--soft)';
+    var meta=document.createElement('div');meta.className='note';meta.textContent=new Date(s.date).toLocaleString('en-IN')+' · '+s.payment+(s.customer?' · '+s.customer:'');dc.appendChild(meta);
+    (s.items||[]).forEach(function(it){
+      var row=document.createElement('div');row.className='row';row.style.padding='.35rem 0';
+      var a=document.createElement('span');a.textContent=it.name;
+      var q=document.createElement('span');q.className='note';q.textContent=' \u00d7 '+(Math.round(Number(it.qty)*1000)/1000)+' '+it.unit+' @ '+money(it.rate);a.appendChild(q);
+      var b=document.createElement('b');b.className='tnum';b.textContent=money(it.amount);row.appendChild(a);row.appendChild(b);dc.appendChild(row);
+    });
+    var tot=document.createElement('div');tot.className='row';tot.style.cssText='border-top:1px solid var(--line);padding-top:.4rem;margin-top:.3rem';
+    var tl=document.createElement('b');tl.textContent='Bill total';var tv=document.createElement('b');tv.textContent=money(s.total);tot.appendChild(tl);tot.appendChild(tv);dc.appendChild(tot);
+    var db=document.createElement('button');db.className='btn sm delbtn';db.type='button';db.textContent='Delete this bill';db.style.marginTop='.6rem';
     db.addEventListener('click',function(){
-      if(!db.classList.contains('arm')){db.classList.add('arm');db.textContent='Tap again';clearTimeout(db.t);db.t=setTimeout(function(){db.classList.remove('arm');db.textContent='Delete'},3000);return}
+      if(!db.classList.contains('arm')){db.classList.add('arm');db.textContent='Tap again to delete';clearTimeout(db.t);db.t=setTimeout(function(){db.classList.remove('arm');db.textContent='Delete this bill'},3000);return}
       deleteSale(s.bill);
     });
-    tdd.appendChild(db);tr.appendChild(tdd);body.appendChild(tr);
+    dc.appendChild(db);dr.appendChild(dc);
+    tr.addEventListener('click',function(){dr.hidden=!dr.hidden;tr.setAttribute('aria-expanded',dr.hidden?'false':'true')});
+    body.appendChild(tr);body.appendChild(dr);
   });
 }
 function drawDays(){
