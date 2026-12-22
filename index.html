@@ -220,6 +220,22 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
     <div class="row"><span id="pCount">147 products</span><button class="btn sm" id="exportBackup">Export backup</button></div>
     <div class="tblwrap"><table><thead><tr><th>Product</th><th>Barcode</th><th>Type / pack</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div>
   </div>
+  <div class="card" id="photoCard" style="margin-bottom:1rem">
+    <h3>Add products from a photo</h3>
+    <div class="note">Take a photo of a purchase bill or your handwritten notebook (for example "AVT 5 rupees"). Check the table, then save.</div>
+    <div class="fields" style="margin-top:.6rem">
+      <div class="f"><label for="phKind">The prices in the photo are</label><select id="phKind"><option value="sell">Selling price</option><option value="cost">Purchase cost</option></select></div>
+      <div class="f"><label for="phKey">AI key (optional, for handwriting)</label><input id="phKey" type="password" placeholder="sk-ant-…" autocomplete="off"></div>
+    </div>
+    <div class="chips" style="margin-top:.5rem">
+      <label class="btn pri" for="phCam" style="cursor:pointer">Take photo</label><input id="phCam" type="file" accept="image/*" capture="environment" hidden>
+      <label class="btn" for="phPick" style="cursor:pointer">Choose photo</label><input id="phPick" type="file" accept="image/*" hidden>
+      <label class="btn" for="phCsv" style="cursor:pointer">Import list (CSV)</label><input id="phCsv" type="file" accept=".csv,.txt,text/csv,text/plain" hidden><button class="btn sm" id="phKeySave" type="button">Save key</button>
+    </div>
+    <div class="note" id="phStatus">No photo yet.</div>
+    <div class="tblwrap" id="phWrap" hidden><table><thead><tr><th>Name</th><th>Price ₹</th><th>Sold as</th><th>Action</th></tr></thead><tbody id="phRows"></tbody></table></div>
+    <div class="chips" id="phAct" hidden style="margin-top:.6rem"><button class="btn pri" id="phSave" type="button">Save to product list</button><button class="btn" id="phAddRow" type="button">Add a row</button><button class="btn" id="phClear" type="button">Clear</button></div>
+  </div>
   <div class="card" style="margin-top:1rem">
     <h3>Edit selected product</h3>
     <div class="fields">
@@ -859,6 +875,162 @@ function beepBad(){audioUnlock();tone(300,0,.18,'sawtooth',.25);tone(220,.2,.25,
 document.addEventListener('click',audioUnlock,{once:true});document.addEventListener('touchstart',audioUnlock,{once:true});
 function productByBarcode(code){code=String(code).trim();return store.products.find(function(p){return p.barcode===code||p.sku===code||(Array.isArray(p.codes)&&p.codes.indexOf(code)>-1)})}
 
+
+/* ===== ADD PRODUCTS FROM PHOTO ===== */
+var AIKEY='rp_ai_key', phRowsData=[];
+try{var k0=localStorage.getItem(AIKEY);if(k0)$('#phKey').value=k0}catch(e){}
+function phStatus(m){$('#phStatus').textContent=m}
+$('#phKeySave').addEventListener('click',function(){
+  var v=$('#phKey').value.trim();
+  try{if(v)localStorage.setItem(AIKEY,v);else localStorage.removeItem(AIKEY)}catch(e){}
+  phStatus(v?'AI key saved on this phone. Photos will be read by AI.':'AI key removed. The free reader will be used.');
+});
+function phNorm(x){return String(x||'').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g,'')}
+function phMatch(name){
+  var n=phNorm(name);if(n.length<2)return null;
+  return store.products.find(function(p){var m=phNorm(p.name);return m&&(m===n||(n.length>=3&&m.indexOf(n)>-1)||(m.length>=3&&n.indexOf(m)>-1))})||null;
+}
+function phImage(file){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      var M=1600,w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,M/Math.max(w,h));
+      var c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c);
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('Could not open the photo.'))};
+    im.src=url;
+  });
+}
+var PH_PROMPT='This is a photo of a purchase bill, a product label, or a handwritten shop notebook. List every product with its price. Handwriting like "AVT 5 rupees" means name "AVT", price 5. Reply with ONLY a JSON array, no other text: [{"name":"product name","price":number or null,"unit":"pc" or "kg"}]. Use "kg" only if the price is clearly per kg. Keep the name as written (English or Tamil). If a bill has quantity, rate and amount columns, use the rate for one unit.';
+function phAI(canvas,key){
+  var data=canvas.toDataURL('image/jpeg',.85).split(',')[1];
+  return fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:2000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:data}},{type:'text',text:PH_PROMPT}]}]})
+  }).then(function(r){
+    if(r.status===401)throw new Error('The AI key was not accepted. Check it and save again.');
+    if(!r.ok)throw new Error('AI reader error ('+r.status+'). Try again or remove the key to use the free reader.');
+    return r.json();
+  }).then(function(j){
+    var t=(j.content&&j.content[0]&&j.content[0].text)||'',m=t.match(/\[[\s\S]*\]/);
+    if(!m)throw new Error('AI did not return a list. Try a clearer photo.');
+    return JSON.parse(m[0]).map(function(x){return{name:String(x.name||'').trim(),price:(x.price==null||x.price==='')?'':Number(x.price),unit:x.unit==='kg'?'kg':'pc'}});
+  });
+}
+function phLoadTess(){
+  return new Promise(function(res,rej){
+    if(window.Tesseract)return res(window.Tesseract);
+    var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload=function(){res(window.Tesseract)};sc.onerror=function(){rej(new Error('The free reader needs internet the first time. Connect and try again.'))};
+    document.head.appendChild(sc);
+  });
+}
+function phParse(text){
+  var out=[];
+  String(text||'').split(/\n+/).forEach(function(line){
+    line=line.replace(/[|_]+/g,' ').trim();if(line.length<3)return;
+    var nums=(line.match(/\d+(?:\.\d{1,2})?/g)||[]);if(!nums.length)return;
+    var price=nums.length>=3?nums[nums.length-2]:nums[nums.length-1];
+    var name=line.replace(/₹|rs\.?|rupees?|\/-|inr/ig,' ').replace(/\d+(?:\.\d{1,2})?/g,' ').replace(/[^A-Za-z\u0B80-\u0BFF&' .-]+/g,' ').replace(/\s+/g,' ').trim();
+    if(name.length<2)return;
+    out.push({name:name,price:Number(price),unit:'pc'});
+  });
+  return out;
+}
+function phFree(canvas){
+  return phLoadTess().then(function(T){
+    return T.createWorker('eng').then(function(w){
+      return w.recognize(canvas).then(function(r){return w.terminate().then(function(){return phParse(r.data.text)})});
+    });
+  });
+}
+function phRender(){
+  var body=$('#phRows');body.innerHTML='';
+  phRowsData.forEach(function(r,i){
+    var tr=document.createElement('tr');
+    var td1=document.createElement('td'),n=document.createElement('input');n.value=r.name;n.setAttribute('aria-label','Name');
+    n.addEventListener('input',function(){r.name=n.value;r.m=phMatch(n.value);note.textContent=r.m?('Already: '+r.m.name+(r.m.price==null?'':' · '+money(r.m.price))):'';sel.value=r.m?'skip':'new';r.act=sel.value});
+    var note=document.createElement('div');note.className='note';note.textContent=r.m?('Already: '+r.m.name+(r.m.price==null?'':' · '+money(r.m.price))):'';
+    td1.appendChild(n);td1.appendChild(note);
+    var td2=document.createElement('td'),pr=document.createElement('input');pr.type='number';pr.step='.01';pr.inputMode='decimal';pr.value=r.price;pr.style.minWidth='70px';pr.addEventListener('input',function(){r.price=pr.value});td2.appendChild(pr);
+    var td3=document.createElement('td'),u=document.createElement('select');[['pc','Piece / pack'],['kg','Loose per kg']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];u.appendChild(op)});u.value=r.unit;u.addEventListener('change',function(){r.unit=u.value});td3.appendChild(u);
+    var td4=document.createElement('td'),sel=document.createElement('select');
+    [['new','Add new'],['upd','Update price'],['skip','Skip']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sel.appendChild(op)});
+    sel.value=r.act;sel.addEventListener('change',function(){r.act=sel.value});td4.appendChild(sel);
+    tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);body.appendChild(tr);
+  });
+  var any=phRowsData.length>0;$('#phWrap').hidden=!any;$('#phAct').hidden=!any;
+}
+function phSet(list){
+  phRowsData=list.filter(function(x){return x.name}).map(function(x){var m=phMatch(x.name);return{name:x.name,price:x.price==null?'':x.price,unit:x.unit||'pc',cost:x.cost,stock:x.stock,code:x.code,m:m,act:m?'skip':'new'}});
+  phRender();
+}
+function phHandle(file){
+  if(!file)return;
+  phStatus('Reading the photo…');$('#phWrap').hidden=true;$('#phAct').hidden=true;
+  var key='';try{key=localStorage.getItem(AIKEY)||''}catch(e){}
+  phImage(file).then(function(c){return key?phAI(c,key):phFree(c)}).then(function(list){
+    if(!list.length){phStatus('Nothing found. Try a clearer photo, or add rows by hand.');phRowsData=[];phRender();return}
+    phSet(list);phStatus(list.length+' item(s) found. Check names and prices, then save.');
+  }).catch(function(e){phStatus(e.message||'Could not read the photo.')});
+}
+
+function csvRows(t){
+  var rows=[],row=[],f='',q=false;t=String(t||'').replace(/^\uFEFF/,'');
+  for(var i=0;i<t.length;i++){var ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','||ch==='\t'||ch===';'){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(function(r){return r.some(function(x){return String(x).trim()})});
+}
+function phImportCsv(file){
+  if(!file)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var rows=csvRows(rd.result);if(!rows.length){phStatus('The file is empty.');return}
+    var head=rows[0].map(function(x){return String(x).trim().toLowerCase()}),idx={};
+    ['name','price','unit','cost','stock','barcode'].forEach(function(k){idx[k]=head.indexOf(k)});
+    if(idx.name<0){phStatus('First row must have a "name" column. Use the template.');return}
+    var list=rows.slice(1).map(function(r){
+      function g(k){return idx[k]>=0?String(r[idx[k]]==null?'':r[idx[k]]).trim():''}
+      function n(k){var v=g(k).replace(/[^0-9.]/g,'');return v===''?'':Number(v)}
+      return{name:g('name'),price:n('price'),unit:/^kg$/i.test(g('unit'))?'kg':'pc',cost:n('cost'),stock:n('stock'),code:g('barcode')};
+    });
+    phSet(list);phStatus(phRowsData.length+' row(s) loaded from the file. Check them, then save.');
+  };
+  rd.onerror=function(){phStatus('Could not read the file.')};
+  rd.readAsText(file);
+}
+$('#phCsv').addEventListener('change',function(e){phImportCsv(e.target.files[0]);e.target.value=''});
+$('#phCam').addEventListener('change',function(e){phHandle(e.target.files[0]);e.target.value=''});
+$('#phPick').addEventListener('change',function(e){phHandle(e.target.files[0]);e.target.value=''});
+$('#phAddRow').addEventListener('click',function(){phRowsData.push({name:'',price:'',unit:'pc',m:null,act:'new'});phRender()});
+$('#phClear').addEventListener('click',function(){phRowsData=[];phRender();phStatus('No photo yet.')});
+$('#phSave').addEventListener('click',function(){
+  var cost=$('#phKind').value==='cost',added=0,updated=0;
+  phRowsData.forEach(function(r){
+    var name=String(r.name||'').trim();if(!name||r.act==='skip')return;
+    var price=(r.price===''||r.price==null||!isFinite(Number(r.price)))?null:Number(r.price);
+    if(r.act==='upd'&&r.m){
+      if(price!=null){if(cost)r.m.cost=price;else r.m.price=price;updated++}
+    }else{
+      var n=store.products.reduce(function(m,p){var x=parseInt(String(p.sku).replace(/\D/g,''),10);return x>m?x:m},0)+1;
+      var loose=r.unit==='kg',num6=String(n).padStart(6,'0');
+      var c2=(r.cost===''||r.cost==null||!isFinite(Number(r.cost)))?null:Number(r.cost),st=Number(r.stock);
+      var codes=(r.code&&!productByBarcode(r.code))?[String(r.code)]:[];
+      store.products.push({sku:'RP-'+num6,barcode:'RP'+num6,codes:codes,name:name,tamil:'',pack:'',unitType:loose?'Loose – kg':'Piece / pack',price:cost?null:price,stock:isFinite(st)&&st>0?st:0,loose:loose,cost:cost?price:c2,gst:0,stockUnit:loose?'kg':'piece'});
+      added++;
+    }
+  });
+  if(!added&&!updated){phStatus('Nothing to save. Set at least one row to Add new or Update price.');return}
+  persist();drawProducts();drawCatalogue();
+  phStatus('Saved: '+added+' new, '+updated+' updated.'+(cost&&added?' New products have no selling price yet. Set it in Edit product.':''));
+  phRowsData=[];phRender();beepOk();
+});
 /* ===== LINK PACKET BARCODE ===== */
 var pendingCode=null;
 function showLinkBox(code){
