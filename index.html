@@ -220,9 +220,21 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
     <div class="row"><span id="pCount">147 products</span><button class="btn sm" id="exportBackup">Export backup</button></div>
     <div class="tblwrap"><table><thead><tr><th>Product</th><th>Barcode</th><th>Type / pack</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div>
   </div>
+  <div class="card" id="manualCard" style="margin-bottom:1rem">
+    <h3>Add a product by hand</h3>
+    <div class="fields">
+      <div class="f" style="grid-column:span 2"><label for="mName">Product name</label><input id="mName" placeholder="e.g. Jaggery Powder" autocomplete="off"></div>
+      <div class="f"><label for="mPrice">Selling price (₹)</label><input id="mPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
+      <div class="f"><label for="mUnit">Sold as</label><select id="mUnit"><option value="pc">Piece / pack</option><option value="kg">Loose per kg</option></select></div>
+      <div class="f"><label for="mCost">Purchase cost (₹, optional)</label><input id="mCost" type="number" min="0" step=".01" inputmode="decimal"></div>
+      <div class="f"><label for="mStock">Stock now (optional)</label><input id="mStock" type="number" min="0" step="any" inputmode="decimal"></div>
+      <div class="f" style="grid-column:span 2"><label for="mCode">Packet barcode (optional)</label><input id="mCode" inputmode="numeric" placeholder="8901063093638" autocomplete="off"></div>
+    </div>
+    <div class="chips" style="margin-top:.6rem"><button class="btn pri" id="mAdd" type="button">Add product</button><span class="note" id="mStatus"></span></div>
+  </div>
   <div class="card" id="photoCard" style="margin-bottom:1rem">
     <h3>Add products from a photo</h3>
-    <div class="note">Take a photo of a purchase bill or your handwritten notebook (for example "AVT 5 rupees"). Check the table, then save.</div>
+    <div class="note">Works best on a printed bill, held straight. For handwriting, use an AI key, or send the photo to Claude/GPT and import the list. Always check the table, then save.</div>
     <div class="fields" style="margin-top:.6rem">
       <div class="f"><label for="phKind">The prices in the photo are</label><select id="phKind"><option value="sell">Selling price</option><option value="cost">Purchase cost</option></select></div>
       <div class="f"><label for="phKey">AI key (optional, for handwriting)</label><input id="phKey" type="password" placeholder="sk-ant-…" autocomplete="off"></div>
@@ -932,8 +944,8 @@ function phParse(text){
     line=line.replace(/[|_]+/g,' ').trim();if(line.length<3)return;
     var nums=(line.match(/\d+(?:\.\d{1,2})?/g)||[]);if(!nums.length)return;
     var price=nums.length>=3?nums[nums.length-2]:nums[nums.length-1];
-    var name=line.replace(/₹|rs\.?|rupees?|\/-|inr/ig,' ').replace(/\d+(?:\.\d{1,2})?/g,' ').replace(/[^A-Za-z\u0B80-\u0BFF&' .-]+/g,' ').replace(/\s+/g,' ').trim();
-    if(name.length<2)return;
+    var name=line.replace(/₹|rs\.?|rupees?|\/-|inr/ig,' ').replace(/\d+(?:\.\d{1,2})?/g,' ').replace(/[^A-Za-z\u0B80-\u0BFF&' .-]+/g,' ').replace(/\s+/g,' ').replace(/^[-.&' ]+|[-.&' ]+$/g,'').trim();
+    var letters=(name.match(/[A-Za-z\u0B80-\u0BFF]/g)||[]).length;if(name.length<3||letters<3||letters/name.length<.7)return;
     out.push({name:name,price:Number(price),unit:'pc'});
   });
   return out;
@@ -972,7 +984,7 @@ function phHandle(file){
   var key='';try{key=localStorage.getItem(AIKEY)||''}catch(e){}
   phImage(file).then(function(c){return key?phAI(c,key):phFree(c)}).then(function(list){
     if(!list.length){phStatus('Nothing found. Try a clearer photo, or add rows by hand.');phRowsData=[];phRender();return}
-    phSet(list);phStatus(list.length+' item(s) found. Check names and prices, then save.');
+    phSet(list);phStatus(list.length+' item(s) found. Check names and prices, then save.'+(key?'':' The free reader is weak on handwriting, so fix the names, or use Add a product by hand above.'));
   }).catch(function(e){phStatus(e.message||'Could not read the photo.')});
 }
 
@@ -1030,6 +1042,24 @@ $('#phSave').addEventListener('click',function(){
   persist();drawProducts();drawCatalogue();
   phStatus('Saved: '+added+' new, '+updated+' updated.'+(cost&&added?' New products have no selling price yet. Set it in Edit product.':''));
   phRowsData=[];phRender();beepOk();
+});
+
+/* ===== ADD PRODUCT BY HAND ===== */
+$('#mAdd').addEventListener('click',function(){
+  var name=$('#mName').value.trim(),pv=$('#mPrice').value,code=$('#mCode').value.trim();
+  function st(m){$('#mStatus').textContent=m}
+  if(!name){st('Type the product name.');return}
+  if(pv===''||!isFinite(Number(pv))){st('Type the selling price.');return}
+  if(code&&productByBarcode(code)){st('That barcode is already used by '+productByBarcode(code).name+'.');return}
+  var ex=phMatch(name);
+  if(ex&&!$('#mAdd').dataset.ok){st('"'+ex.name+'" is already in your list. Tap Add product again to add it anyway.');$('#mAdd').dataset.ok='1';return}
+  delete $('#mAdd').dataset.ok;
+  var n=store.products.reduce(function(m,p){var x=parseInt(String(p.sku).replace(/\D/g,''),10);return x>m?x:m},0)+1,num6=String(n).padStart(6,'0'),loose=$('#mUnit').value==='kg';
+  var cv=$('#mCost').value,sv=Number($('#mStock').value);
+  store.products.push({sku:'RP-'+num6,barcode:'RP'+num6,codes:code?[code]:[],name:name,tamil:'',pack:'',unitType:loose?'Loose – kg':'Piece / pack',price:Number(pv),stock:isFinite(sv)&&sv>0?sv:0,loose:loose,cost:cv===''?null:Number(cv),gst:0,stockUnit:loose?'kg':'piece'});
+  persist();drawProducts();drawCatalogue();beepOk();
+  ['mName','mPrice','mCost','mStock','mCode'].forEach(function(id){$('#'+id).value=''});
+  st('Added '+name+' (code RP'+num6+').');
 });
 /* ===== LINK PACKET BARCODE ===== */
 var pendingCode=null;

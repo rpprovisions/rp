@@ -1,4 +1,4 @@
-var C='rp-hub-v6';
+var C='rp-hub-v7';
 var FILES=['./','index.html','manifest.webmanifest','jspdf.umd.min.js','icons/icon-192.png','icons/icon-512.png','icons/icon-180.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
