@@ -118,6 +118,11 @@ th{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text
 .line .qty,.line .rate{grid-column:span 3}
 .line .gst,.line .disc{grid-column:span 2}
 .line .gst{display:none}
+.pmrow{display:flex;gap:.5rem;margin-top:.4rem}
+.pmb{flex:1;min-height:44px;font:700 1.5rem/1 var(--body,inherit);border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.pmb:active{background:var(--soft)}
+.daybar{height:8px;border-radius:4px;background:var(--leaf);min-width:2px;margin-top:.25rem}
+.delbtn.arm{background:var(--chili);color:#fff;border-color:var(--chili)}
 .line .amt{grid-column:span 2;text-align:right;align-self:end;padding-bottom:.55rem}
 .line .amt span{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
 .line .amt b{font:700 1.05rem var(--display);font-variant-numeric:tabular-nums}
@@ -202,6 +207,11 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
   <p class="psub">Live overview from sales and stock saved on this device.</p>
   <div class="grid g3" id="dashCards"></div>
   <div class="card" style="margin-top:1rem">
+    <h3>Day-wise sales</h3>
+    <div class="tblwrap"><table><thead><tr><th>Date</th><th>Bills</th><th>Cash</th><th>UPI</th><th>Card / other</th><th>Total</th></tr></thead><tbody id="dayRows"></tbody></table></div>
+    <div class="note" id="dayNote"></div>
+  </div>
+  <div class="card" style="margin-top:1rem">
     <h3>Quick actions</h3>
     <div class="chips"><button class="btn pri" onclick="location.hash='billing'">Open billing</button><button class="btn" onclick="location.hash='products'">Manage products</button><button class="btn" onclick="location.hash='sales'">Sales history</button></div>
   </div>
@@ -271,7 +281,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
   <p class="psub">Completed sales are saved on this device. A sale is recorded only when you tap Complete sale in Billing.</p>
   <div class="card">
     <div class="row"><b id="salesCount">0 transactions</b><button class="btn sm" id="salesCsv">Export CSV</button></div>
-    <div class="tblwrap"><table><thead><tr><th>Bill</th><th>Date / time</th><th>Items</th><th>Payment</th><th>Total</th></tr></thead><tbody id="salesRows"></tbody></table></div>
+    <div class="tblwrap"><table><thead><tr><th>Bill</th><th>Date / time</th><th>Items</th><th>Payment</th><th>Total</th><th></th></tr></thead><tbody id="salesRows"></tbody></table></div>
   </div>
 </section>
 
@@ -539,7 +549,7 @@ function buildRow(r){
   var d=document.createElement('div'); d.className='line'; d.dataset.id=r.id;
   d.innerHTML='<div class="f name"><label>Item</label><input data-k="name" placeholder="Item name"></div>'+
   '<button class="x" aria-label="Remove item" title="Remove">&times;</button>'+
-  '<div class="f qty"><label>Quantity</label><div class="pair"><input data-k="qty" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><select data-k="unit" aria-label="Unit"><option>kg</option><option>g</option><option>pc</option><option>L</option><option>ml</option></select></div></div>'+
+  '<div class="f qty"><label>Quantity</label><div class="pair"><input data-k="qty" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><select data-k="unit" aria-label="Unit"><option>kg</option><option>g</option><option>pc</option><option>L</option><option>ml</option></select></div><div class="pmrow"><button type="button" class="pmb" data-pm="-1" aria-label="One less">−</button><button type="button" class="pmb" data-pm="1" aria-label="One more">+</button></div></div>'+
   '<div class="f rate"><label>Rate per <span class="ru"></span> (₹)</label><input data-k="rate" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>'+
   '<div class="f gst"><label>GST %</label><input data-k="gst" type="number" inputmode="decimal" step="any" min="0" list="gstlist"></div>'+
   '<div class="f disc"><label>Disc %</label><input data-k="disc" type="number" inputmode="decimal" step="any" min="0"></div>'+
@@ -562,7 +572,16 @@ linesEl.addEventListener('input',function(e){
   calc();
 });
 linesEl.addEventListener('change',function(e){ if(e.target.dataset.k==='unit'){var line=e.target.closest('.line');var r=state.rows.filter(function(x){return String(x.id)===line.dataset.id})[0]; if(r){r.unit=e.target.value;$('.ru',line).textContent=UNITS[r.unit].r;calc()}}});
+var PMSTEP={pc:1,kg:.5,L:.5,g:100,ml:100};
+function pmClick(e,key,redraw){
+  var b=e.target.closest('.pmb'); if(!b) return false;
+  var line=b.closest('.line'),id=line.dataset.id,r=state[key].filter(function(x){return String(x.id)===id})[0]; if(!r) return true;
+  var cur=Number(r.qty)||0,nv=Math.round((cur+Number(b.dataset.pm)*(PMSTEP[r.unit]||1))*1000)/1000;
+  if(nv<=0){state[key]=state[key].filter(function(x){return x!==r})}else r.qty=nv;
+  redraw();return true;
+}
 linesEl.addEventListener('click',function(e){
+  if(pmClick(e,'rows',renderLines)) return;
   var b=e.target.closest('.x'); if(!b) return;
   var id=b.closest('.line').dataset.id;
   state.rows=state.rows.filter(function(x){return String(x.id)!==id}); renderLines();
@@ -591,6 +610,7 @@ retEl.addEventListener('input',function(e){
 });
 retEl.addEventListener('change',function(e){ if(e.target.dataset.k==='unit'){var line=e.target.closest('.line');var r=retFind(line); if(r){r.unit=e.target.value;$('.ru',line).textContent=UNITS[r.unit].r;calc()}}});
 retEl.addEventListener('click',function(e){
+  if(pmClick(e,'ret',renderRet)) return;
   var b=e.target.closest('.x'); if(!b) return;
   var id=b.closest('.line').dataset.id;
   state.ret=state.ret.filter(function(x){return String(x.id)!==id}); renderRet();
@@ -1113,8 +1133,12 @@ function addProductToBill(p,qty){
   var unit=rowUnit(p), rate=Number(p.price);
   // For loose products the master price is per kg; packaged sizes use their listed pack price.
   if(p.loose){unit='kg';}
-  state.rows.push(newRow({n:p.name+(p.pack?' ('+p.pack+')':''),u:unit,r:rate,g:p.gst||0,q:qty||1}));
-  state.rows[state.rows.length-1].productSku=p.sku;
+  var same=state.rows.filter(function(x){return x.productSku===p.sku&&x.unit===unit&&Number(x.rate)===rate})[0];
+  if(same){same.qty=Math.round((Number(same.qty||0)+Number(qty||1))*1000)/1000;}
+  else{
+    state.rows.push(newRow({n:p.name+(p.pack?' ('+p.pack+')':''),u:unit,r:rate,g:p.gst||0,q:qty||1}));
+    state.rows[state.rows.length-1].productSku=p.sku;
+  }
   renderLines();
   location.hash='billing';
 }
@@ -1213,7 +1237,7 @@ $('#completeSale').addEventListener('click',function(){
   // Deduct stock once, only after explicit completion. Loose quantity is normalized to kg for kg/g units.
   items.forEach(function(i){if(!i.sku)return;var p=productBySku(i.sku);if(!p)return;var q=i.qty;
     if(p.loose&&i.unit==='g')q=q/1000;
-    p.stock=Math.max(0,Number(p.stock||0)-q);
+    var before=Number(p.stock||0);p.stock=Math.max(0,before-q);i.took=before-p.stock;
   });
   store.sales.push({bill:bill,date:new Date().toISOString(),customer:$('#cust').value.trim(),payment:$('#paymentMode').value,total:total,items:items});
   persist();renderSales();drawProducts();drawDashboard();
@@ -1222,13 +1246,38 @@ $('#completeSale').addEventListener('click',function(){
 function renderSales(){
   $('#salesCount').textContent=store.sales.length+' transactions';var body=$('#salesRows');body.innerHTML='';
   store.sales.slice().reverse().forEach(function(s){var tr=document.createElement('tr');
-    [s.bill,new Date(s.date).toLocaleString('en-IN'),String(s.items.length),s.payment,money(s.total)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr);
+    [s.bill,new Date(s.date).toLocaleString('en-IN'),String(s.items.length),s.payment,money(s.total)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+    var tdd=document.createElement('td'),db=document.createElement('button');db.className='btn sm delbtn';db.type='button';db.textContent='Delete';
+    db.addEventListener('click',function(){
+      if(!db.classList.contains('arm')){db.classList.add('arm');db.textContent='Tap again';clearTimeout(db.t);db.t=setTimeout(function(){db.classList.remove('arm');db.textContent='Delete'},3000);return}
+      deleteSale(s.bill);
+    });
+    tdd.appendChild(db);tr.appendChild(tdd);body.appendChild(tr);
   });
+}
+function drawDays(){
+  var days={};
+  store.sales.forEach(function(s){var k=new Date(s.date).toLocaleDateString('en-CA');var d=days[k]=days[k]||{n:0,cash:0,upi:0,oth:0,tot:0};
+    d.n++;d.tot+=s.total;if(s.payment==='Cash')d.cash+=s.total;else if(s.payment==='UPI')d.upi+=s.total;else d.oth+=s.total});
+  var keys=Object.keys(days).sort().reverse(),max=keys.reduce(function(m,k){return Math.max(m,days[k].tot)},0),body=$('#dayRows');body.innerHTML='';
+  keys.slice(0,31).forEach(function(k){var d=days[k],tr=document.createElement('tr');
+    var dt=new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+    [dt,String(d.n),money(d.cash),money(d.upi),money(d.oth)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+    var tt=document.createElement('td'),b=document.createElement('b');b.textContent=money(d.tot);var bar=document.createElement('div');bar.className='daybar';bar.style.width=(max?Math.max(4,Math.round(d.tot/max*100)):0)+'%';tt.appendChild(b);tt.appendChild(bar);tr.appendChild(tt);body.appendChild(tr)});
+  $('#dayNote').textContent=keys.length?(keys.length>31?'Showing the latest 31 days.':keys.length+' day(s) with sales.'):'No sales yet. Complete a sale in Billing and it will show here.';
+}
+function deleteSale(bill){
+  var i=store.sales.findIndex(function(x){return x.bill===bill});if(i<0)return;
+  var sale=store.sales[i];
+  (sale.items||[]).forEach(function(it){if(!it.sku)return;var p=productBySku(it.sku);if(!p)return;var q=Number(it.qty)||0;if(p.loose&&it.unit==='g')q=q/1000;if(it.took!=null)q=Number(it.took);p.stock=Number(p.stock||0)+q});
+  store.sales.splice(i,1);persist();renderSales();drawProducts();drawDashboard();drawReports();
+  toast('Bill '+bill+' deleted. Stock put back.');
 }
 function drawDashboard(){
   var today=new Date().toLocaleDateString('en-CA'), sales=store.sales.filter(function(s){return new Date(s.date).toLocaleDateString('en-CA')===today});
   var total=sales.reduce(function(a,s){return a+s.total},0), units=store.products.reduce(function(a,p){return a+(Number(p.stock)||0)},0), low=store.products.filter(function(p){return Number(p.stock||0)<=5}).length;
   var cards=[['Today sales',money(total)],['Bills today',String(sales.length)],['Catalogue items',String(store.products.length)],['Low / zero stock',String(low)]];
+  drawDays();
   $('#dashCards').innerHTML=cards.map(function(c){return '<div class="card"><div class="note">'+c[0]+'</div><div style="font:800 1.7rem var(--display);margin-top:.4rem">'+c[1]+'</div></div>'}).join('');
 }
 function drawReports(){
