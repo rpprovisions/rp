@@ -124,6 +124,10 @@ th{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text
 .dbars{display:flex;align-items:flex-end;gap:.45rem;height:130px;margin-top:.7rem}.dcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
 .dbar{width:100%;background:var(--soft);border-radius:7px 7px 3px 3px;min-height:3px}.dbar.on{background:var(--leaf)}.dcol span{font-size:.68rem;color:var(--muted);margin-top:.3rem}.dval{font-style:normal;font-size:.62rem;color:var(--muted);margin-bottom:.15rem;white-space:nowrap}
 .dlow{background:#FBE9E6;border:1px solid #F0C4BD;color:#7A241B;border-radius:14px;padding:.7rem .9rem;font-size:.85rem;margin-bottom:.8rem}
+.dayhead{background:var(--leaf);color:#fff;font-size:.85rem;padding:.55rem .6rem}
+.dayhead{display:table-cell}.dayhead span,.dayhead b{display:inline-block}.dayhead b{float:right}
+.dcol{cursor:pointer;-webkit-tap-highlight-color:transparent}.dcol.sel .dbar{outline:2px solid var(--gold);outline-offset:1px}
+.ddet{margin-top:.6rem;padding:.55rem .7rem;background:var(--soft);border-radius:12px;font-size:.88rem}
 .pmrow{display:flex;gap:.5rem;margin-top:.4rem}
 .pmb{flex:1;min-height:44px;font:700 1.5rem/1 var(--body,inherit);border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .pmb:active{background:var(--soft)}
@@ -1259,7 +1263,18 @@ $('#completeSale').addEventListener('click',function(){
 function renderSales(){
   $('#salesCount').textContent=store.sales.length+' transactions';var body=$('#salesRows');body.innerHTML='';
   if(!store.sales.length){var er=document.createElement('tr'),ec=document.createElement('td');ec.colSpan=4;ec.className='note';ec.textContent='No sales yet.';er.appendChild(ec);body.appendChild(er);return}
-  store.sales.slice().reverse().forEach(function(s){
+  var sorted=store.sales.slice().sort(function(a,b){return new Date(b.date)-new Date(a.date)}),dayAgg={};
+  sorted.forEach(function(x){var k=dayKey(x.date),d=dayAgg[k]=dayAgg[k]||{n:0,t:0};d.n++;d.t+=x.total});
+  var lastDay=null,todayK=dayKey(new Date());
+  sorted.forEach(function(s){
+    var k=dayKey(s.date);
+    if(k!==lastDay){
+      lastDay=k;var hr=document.createElement('tr'),hc=document.createElement('td');hc.colSpan=4;hc.className='dayhead';
+      var lab=document.createElement('span'),dd=new Date(k+'T00:00:00');
+      lab.textContent=dd.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})+(k===todayK?' · Today':'')+' · '+dayAgg[k].n+' bill'+(dayAgg[k].n===1?'':'s');
+      var tt=document.createElement('b');tt.textContent=money(dayAgg[k].t);
+      hc.appendChild(lab);hc.appendChild(tt);hr.appendChild(hc);body.appendChild(hr);
+    }
     var tr=document.createElement('tr');tr.style.cursor='pointer';tr.setAttribute('aria-expanded','false');
     var when=new Date(s.date).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'});
     [s.bill,when,String(s.items.length),money(s.total)].forEach(function(v,k){var td=document.createElement('td');td.textContent=v;if(k===3)td.style.fontWeight='700';tr.appendChild(td)});
@@ -1302,8 +1317,16 @@ function deleteSale(bill){
   store.sales.splice(i,1);persist();renderSales();drawProducts();drawDashboard();drawReports();
   toast('Bill '+bill+' deleted. Stock put back.');
 }
+$('#dashCards').addEventListener('click',function(e){var c=e.target.closest('.dcol');if(c)showDay(Number(c.dataset.i))});
+$('#dashCards').addEventListener('keydown',function(e){var c=e.target.closest('.dcol');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showDay(Number(c.dataset.i))}});
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function dayKey(d){return new Date(d).toLocaleDateString('en-CA')}
+var dashDays=[];
+function showDay(i){
+  var d=dashDays[i],el=$('#dDet');if(!d||!el)return;
+  el.textContent=d.full+(i===6?' (today)':'')+': '+money(d.v)+' \u00B7 '+d.n+' bill'+(d.n===1?'':'s');
+  $$('#dashCards .dcol').forEach(function(c){c.classList.toggle('sel',c.dataset.i===String(i))});
+}
 function drawDashboard(){
   var now=new Date(),todayK=dayKey(now),yK=dayKey(new Date(now.getTime()-86400000));
   var tSales=store.sales.filter(function(x){return dayKey(x.date)===todayK});
@@ -1321,8 +1344,9 @@ function drawDashboard(){
   if(!haveCost&&tSales.length)h+='<div class="note" style="margin:-.3rem 0 .8rem">Profit shows when products have a purchase cost entered.</div>';
   // last 7 days
   var days=[],mx=0;
-  for(var d=6;d>=0;d--){var dt=new Date(now.getTime()-d*86400000),k=dayKey(dt),v=tot(store.sales.filter(function(x){return dayKey(x.date)===k}));days.push({k:k,v:v,l:dt.toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2)});mx=Math.max(mx,v)}
-  h+='<div class="card" style="margin-bottom:.8rem"><h3>Last 7 days</h3><div class="dbars">'+days.map(function(x,n){var hh=mx?Math.max(3,Math.round(x.v/mx*100)):3;return '<div class="dcol"><i class="dval">'+(x.v?(x.v>=1000?(Math.round(x.v/100)/10)+'k':Math.round(x.v)):'')+'</i><div class="dbar'+(n===6?' on':'')+'" style="height:'+hh+'%" title="'+esc(money(x.v))+'"></div><span>'+x.l+'</span></div>'}).join('')+'</div></div>';
+  for(var d=6;d>=0;d--){var dt=new Date(now.getTime()-d*86400000),k=dayKey(dt),v=tot(store.sales.filter(function(x){return dayKey(x.date)===k}));days.push({k:k,v:v,l:dt.toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2),n:store.sales.filter(function(x){return dayKey(x.date)===k}).length,full:dt.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'short'})});mx=Math.max(mx,v)}
+  h+='<div class="card" style="margin-bottom:.8rem"><h3>Last 7 days</h3><div class="dbars">'+days.map(function(x,n){var hh=mx?Math.max(3,Math.round(x.v/mx*100)):3;return '<div class="dcol'+(n===6?' sel':'')+'" data-i="'+n+'" role="button" tabindex="0"><i class="dval">'+(x.v?(x.v>=1000?(Math.round(x.v/100)/10)+'k':Math.round(x.v)):'')+'</i><div class="dbar'+(n===6?' on':'')+'" style="height:'+hh+'%" title="'+esc(money(x.v))+'"></div><span>'+x.l+'</span></div>'}).join('')+'</div><div class="ddet" id="dDet"></div></div>';
+  dashDays=days;
   // best sellers
   var agg={};tSales.forEach(function(x){(x.items||[]).forEach(function(it){var a=agg[it.name]=agg[it.name]||{q:0,u:it.unit};a.q+=Number(it.qty)||0});});
   var top=Object.keys(agg).sort(function(a,b){return agg[b].q-agg[a].q}).slice(0,5);
@@ -1331,7 +1355,7 @@ function drawDashboard(){
   var low=store.products.filter(function(p){var q=Number(p.stock||0);return q>0&&q<=5}),zero=store.products.filter(function(p){return !Number(p.stock||0)}).length;
   if(low.length)h+='<div class="dlow">\u26A0 '+low.length+' item'+(low.length===1?'':'s')+' running low \u00B7 '+esc(low.slice(0,3).map(function(p){return p.name}).join(', '))+(low.length>3?'\u2026':'')+'</div>';
   if(zero)h+='<div class="note" style="margin:.5rem 0 .8rem">'+zero+' of '+store.products.length+' products have stock 0. Enter stock in Products &amp; stock to track it.</div>';
-  $('#dashCards').innerHTML=h;
+  $('#dashCards').innerHTML=h;showDay(6);
   drawDays();
 }
 function drawReports(){
