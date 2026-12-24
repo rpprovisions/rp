@@ -373,6 +373,8 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
         <div class="row" style="margin-top:.4rem"><span id="chgLabel">Change to return</span><b id="chg" class="tnum">₹0.00</b></div>
         <div class="den" id="den"></div>
         <div class="f" style="margin-top:.8rem"><label for="paymentMode">Payment method</label><select id="paymentMode"><option>Cash</option><option>UPI</option><option>Card</option><option>Split / Other</option></select></div>
+        <div class="dlow" id="editBanner" hidden style="background:var(--gold-soft,#FBEFCF);border-color:var(--gold);color:#6b4700;margin-top:.8rem"><b id="editText"></b> <button class="btn sm" id="editCancel" type="button">Cancel edit</button></div>
+        <div class="card" id="postSale" hidden style="margin-top:.8rem;border:2px solid var(--leaf)"><b id="psText"></b><div class="chips" style="margin-top:.5rem"><button class="btn pri" id="psPdf" type="button">Save PDF</button><button class="btn" id="psClose" type="button">Close</button></div></div>
         <div class="chips" style="margin-top:.8rem"><button class="btn pri" id="completeSale">Complete sale &amp; save</button><button class="btn" id="savePdf">Save as PDF</button><button class="btn" id="copyBill">Copy text</button></div>
         <textarea class="share" id="billText" hidden readonly aria-label="Bill text"></textarea>
         <div class="note" id="toast" role="status" style="margin-top:.5rem;min-height:1.2em"></div>
@@ -606,8 +608,8 @@ linesEl.addEventListener('click',function(e){
 });
 var cat=$('#catalog');
 /* Legacy demo catalogue buttons removed; use the real product master search. */
-$('#addLine').addEventListener('click',function(){state.rows.push(newRow({u:'kg'}));renderLines();var l=linesEl.lastElementChild;if(l){$('[data-k=name]',l).focus()}});
-$('#clearBill').addEventListener('click',function(){state.rows=[];state.ret=[];$('#exOn').checked=false;$('#exPanel').hidden=true;$('#retReason').value='';$('#bdVal').value='';$('#recv').value='';renderRet();renderLines()});
+$('#addLine').addEventListener('click',function(){state.rows.unshift(newRow({u:'kg'}));renderLines();var l=linesEl.firstElementChild;if(l){$('[data-k=name]',l).focus()}});
+$('#clearBill').addEventListener('click',function(){endEdit();state.rows=[];state.ret=[];$('#exOn').checked=false;$('#exPanel').hidden=true;$('#retReason').value='';$('#bdVal').value='';$('#recv').value='';renderRet();renderLines()});
 
 /* exchange / returned items */
 var retEl=$('#retLines');
@@ -1152,10 +1154,10 @@ function addProductToBill(p,qty){
   // For loose products the master price is per kg; packaged sizes use their listed pack price.
   if(p.loose){unit='kg';}
   var same=state.rows.filter(function(x){return x.productSku===p.sku&&x.unit===unit&&Number(x.rate)===rate})[0];
-  if(same){same.qty=Math.round((Number(same.qty||0)+Number(qty||1))*1000)/1000;}
+  if(same){same.qty=Math.round((Number(same.qty||0)+Number(qty||1))*1000)/1000;state.rows=state.rows.filter(function(x){return x!==same});state.rows.unshift(same);}
   else{
-    state.rows.push(newRow({n:p.name+(p.pack?' ('+p.pack+')':''),u:unit,r:rate,g:p.gst||0,q:qty||1}));
-    state.rows[state.rows.length-1].productSku=p.sku;
+    var nr=newRow({n:p.name+(p.pack?' ('+p.pack+')':''),u:unit,r:rate,g:p.gst||0,q:qty||1});
+    nr.productSku=p.sku;state.rows.unshift(nr);
   }
   renderLines();
   location.hash='billing';
@@ -1245,8 +1247,11 @@ $('#salesCsv').addEventListener('click',function(){
 $('#completeSale').addEventListener('click',function(){
   if(!lastBill||!lastBill.items||lastBill.items<1){toast('Add at least one product with a quantity and rate before completing the sale.');return;}
   var total=Number(lastBill.rounded||0);if(total<0){toast('A refund / exchange bill cannot be completed through this sale button yet.');return;}
-  var bill=($('#billno').value||'').trim()||('RP-'+String(store.nextBill++).padStart(5,'0'));
-  if(store.sales.some(function(s){return s.bill===bill})){toast('This bill number already exists. Use a new bill number.');return;}
+  var editing=state.editBill||null;
+  var bill=editing||($('#billno').value||'').trim()||('RP-'+String(store.nextBill++).padStart(5,'0'));
+  if(!editing&&store.sales.some(function(s){return s.bill===bill})){toast('This bill number already exists. Use a new bill number.');return;}
+  var oldSale=null;
+  if(editing){var oi=store.sales.findIndex(function(x){return x.bill===editing});if(oi>=0){oldSale=store.sales[oi];restoreStock(oldSale);store.sales.splice(oi,1)}}
   var items=lastBill.rows.filter(function(x){return x.gross>0}).map(function(x){
     var found=x.productSku?productBySku(x.productSku):store.products.find(function(p){return p.name===x.r.name||x.r.name.indexOf(p.name)===0});
     return {sku:found?found.sku:null,name:x.r.name,qty:Number(x.r.qty),unit:x.r.unit,rate:Number(x.r.rate),amount:Number(x.net),cost:found?found.cost:null};
@@ -1256,10 +1261,79 @@ $('#completeSale').addEventListener('click',function(){
     if(p.loose&&i.unit==='g')q=q/1000;
     var before=Number(p.stock||0);p.stock=Math.max(0,before-q);i.took=before-p.stock;
   });
-  store.sales.push({bill:bill,date:new Date().toISOString(),customer:$('#cust').value.trim(),payment:$('#paymentMode').value,total:total,items:items});
+  var newSale={bill:bill,date:oldSale?oldSale.date:new Date().toISOString(),edited:oldSale?new Date().toISOString():undefined,customer:$('#cust').value.trim(),payment:$('#paymentMode').value,total:total,items:items};
+  if(!newSale.edited)delete newSale.edited;
+  store.sales.push(newSale);
   persist();renderSales();drawProducts();drawDashboard();
-  toast('Sale '+bill+' saved. Stock updated.');state.rows=[];state.ret=[];$('#recv').value='';$('#cust').value='';$('#billno').value='';$('#bdVal').value='';renderLines();renderRet();
+  toast((oldSale?'Bill '+bill+' updated. ':'Sale '+bill+' saved. ')+'Stock updated.');endEdit();showPostSale(newSale,!!oldSale);state.rows=[];state.ret=[];$('#recv').value='';$('#cust').value='';$('#billno').value='';$('#bdVal').value='';renderLines();renderRet();
 });
+
+/* ===== EDIT SAVED BILL / PDF OF SAVED BILL ===== */
+var lastSaved=null;
+function restoreStock(sale){
+  (sale.items||[]).forEach(function(it){if(!it.sku)return;var p=productBySku(it.sku);if(!p)return;var q=Number(it.qty)||0;if(p.loose&&it.unit==='g')q=q/1000;if(it.took!=null)q=Number(it.took);p.stock=Number(p.stock||0)+q});
+}
+function endEdit(){state.editBill=null;$('#editBanner').hidden=true;$('#completeSale').textContent='Complete sale & save'}
+function showPostSale(sale,wasEdit){
+  lastSaved=sale;$('#psText').textContent=(wasEdit?'Bill '+sale.bill+' updated. ':'Bill '+sale.bill+' saved. ')+money(sale.total);$('#postSale').hidden=false;
+}
+$('#psClose').addEventListener('click',function(){$('#postSale').hidden=true});
+$('#psPdf').addEventListener('click',function(){if(lastSaved)saleToPdf(lastSaved)});
+$('#editCancel').addEventListener('click',function(){endEdit();state.rows=[];state.ret=[];$('#cust').value='';$('#billno').value='';$('#bdVal').value='';$('#recv').value='';renderLines();renderRet();toast('Edit cancelled. The saved bill is unchanged.')});
+function editSale(bill){
+  var sale=store.sales.find(function(x){return x.bill===bill});if(!sale)return;
+  if(state.rows.length&&!window.confirm('The bill now on the Billing screen will be replaced. Continue?'))return;
+  state.rows=(sale.items||[]).map(function(it){
+    var f=(UNITS[it.unit]||UNITS.pc).f,gross=Number(it.qty)*f*Number(it.rate),dc=gross>0?Math.max(0,Math.round((1-Number(it.amount)/gross)*10000)/100):0;
+    var r=newRow({n:it.name,u:it.unit,r:it.rate,q:it.qty,g:0,d:dc});r.productSku=it.sku||undefined;return r;
+  });
+  state.ret=[];$('#exOn').checked=false;$('#exPanel').hidden=true;$('#retReason').value='';
+  var sum=(sale.items||[]).reduce(function(m,it){return m+Number(it.amount||0)},0),diff=Math.round((sum-sale.total)*100)/100;
+  if(diff>0.5){$('#bdType').value='flat';$('#bdVal').value=diff}else{$('#bdVal').value=''}
+  $('#cust').value=sale.customer||'';$('#paymentMode').value=sale.payment||'Cash';$('#billno').value=sale.bill;$('#recv').value='';
+  state.editBill=bill;$('#editText').textContent='Editing bill '+bill+'.';$('#editBanner').hidden=false;$('#postSale').hidden=true;
+  $('#completeSale').textContent='Update bill';
+  renderLines();renderRet();location.hash='billing';
+}
+function deliverPdf(doc,name){
+  if(dl&&typeof dl.save==='function'){
+    try{dl.save({filename:name,data:doc.output('arraybuffer')}).then(function(){toast('PDF saved.')},function(){doc.save(name)})}catch(e){doc.save(name)}
+    return;
+  }
+  var file=null;try{file=new File([doc.output('blob')],name,{type:'application/pdf'})}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'RP Provisions bill'}).catch(function(){})}
+  else{doc.save(name);toast('PDF download started.')}
+}
+function pdfSale(sale){
+  var J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  var doc=new J({unit:'mm',format:'a4'}),W=210,M=14,R=W-M,y=20,d=new Date(sale.date);
+  function need(h){if(y+h>282){doc.addPage();y=20}}
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('RP Provisions and Organics',M,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  doc.text(d.toLocaleDateString('en-IN'),R,y-5,{align:'right'});doc.text(d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),R,y,{align:'right'});
+  y+=7;doc.setFontSize(11);doc.text('Bill',M,y);doc.text('Bill no: '+lat(sale.bill),R,y,{align:'right'});
+  if(sale.customer){y+=5.5;doc.text('Customer: '+lat(sale.customer),M,y)}
+  y+=4;doc.setDrawColor(120);doc.line(M,y,R,y);y+=6;
+  doc.setFont('helvetica','bold');doc.setFontSize(9);
+  doc.text('Item',M,y);doc.text('Qty',120,y,{align:'right'});doc.text('Rate',152,y,{align:'right'});doc.text('Amount (Rs)',R,y,{align:'right'});
+  y+=2.5;doc.line(M,y,R,y);y+=5.5;doc.setFont('helvetica','normal');doc.setFontSize(10);
+  (sale.items||[]).forEach(function(it){
+    var nm=doc.splitTextToSize(lat(it.name||'Item'),90);need(nm.length*5+4);
+    doc.text(nm,M,y);doc.text((Math.round(Number(it.qty)*1000)/1000)+' '+it.unit,120,y,{align:'right'});
+    doc.text(nf2.format(Number(it.rate)),152,y,{align:'right'});doc.text(nf2.format(Number(it.amount)),R,y,{align:'right'});
+    y+=nm.length*5+1.5;
+  });
+  doc.setDrawColor(120);doc.line(M,y,R,y);y+=7;need(24);
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TOTAL',128,y);doc.text('Rs '+nf0.format(Number(sale.total)),R,y,{align:'right'});
+  y+=7;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Paid by: '+lat(sale.payment||''),128,y);
+  y+=12;doc.setFontSize(9);doc.setTextColor(110);doc.text('Thank you. Visit again.',M,y);doc.setTextColor(0);
+  return doc;
+}
+function saleToPdf(sale){
+  var doc=null;try{doc=pdfSale(sale)}catch(e){doc=null}
+  if(!doc){toast('Could not create the PDF. Reload the page and try again.');return}
+  deliverPdf(doc,'RP-Bill-'+String(sale.bill).replace(/[^A-Za-z0-9-]/g,'')+'.pdf');
+}
 function renderSales(){
   $('#salesCount').textContent=store.sales.length+' transactions';var body=$('#salesRows');body.innerHTML='';
   if(!store.sales.length){var er=document.createElement('tr'),ec=document.createElement('td');ec.colSpan=4;ec.className='note';ec.textContent='No sales yet.';er.appendChild(ec);body.appendChild(er);return}
@@ -1294,7 +1368,10 @@ function renderSales(){
       if(!db.classList.contains('arm')){db.classList.add('arm');db.textContent='Tap again to delete';clearTimeout(db.t);db.t=setTimeout(function(){db.classList.remove('arm');db.textContent='Delete this bill'},3000);return}
       deleteSale(s.bill);
     });
-    dc.appendChild(db);dr.appendChild(dc);
+    var act=document.createElement('div');act.className='chips';act.style.marginTop='.6rem';db.style.marginTop='0';
+    var eb=document.createElement('button');eb.className='btn sm pri';eb.type='button';eb.textContent='Edit';eb.addEventListener('click',function(){editSale(s.bill)});
+    var pb=document.createElement('button');pb.className='btn sm';pb.type='button';pb.textContent='Save PDF';pb.addEventListener('click',function(){saleToPdf(s)});
+    act.appendChild(eb);act.appendChild(pb);act.appendChild(db);dc.appendChild(act);dr.appendChild(dc);
     tr.addEventListener('click',function(){dr.hidden=!dr.hidden;tr.setAttribute('aria-expanded',dr.hidden?'false':'true')});
     body.appendChild(tr);body.appendChild(dr);
   });
