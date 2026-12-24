@@ -356,7 +356,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
         <div class="f"><label for="bdVal">Discount on whole bill</label>
           <div class="pair"><input id="bdVal" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><select id="bdType" aria-label="Discount type"><option value="pct">%</option><option value="flat">₹</option></select></div></div>
       </div>
-      <div class="opts"><div class="f"><label for="cust">Customer name (optional)</label><input id="cust" maxlength="60" autocomplete="off"></div><div class="f"><label for="billno">Bill number (optional)</label><input id="billno" maxlength="20" autocomplete="off"></div></div>
+      <div class="opts"><div class="f"><label for="cust">Customer name (optional)</label><input id="cust" maxlength="60" autocomplete="off"></div><div class="f"><label for="custPhone">Customer WhatsApp number (optional)</label><input id="custPhone" type="tel" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" autocomplete="off"></div><div class="f"><label for="billno">Bill number (optional)</label><input id="billno" maxlength="20" autocomplete="off"></div></div>
       <datalist id="gstlist"><option value="0"><option value="5"><option value="18"><option value="40"></datalist>
     </div>
 
@@ -521,8 +521,10 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
 <div id="imgOv" hidden style="position:fixed;inset:0;z-index:50;background:rgba(10,20,14,.72);display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px))">
   <div style="background:var(--surface,#fff);border-radius:18px;padding:12px;max-width:440px;width:100%;max-height:100%;display:flex;flex-direction:column;gap:10px">
     <div style="overflow:auto;border-radius:10px;border:1px solid var(--line)"><img id="imgPrev" alt="Bill image" style="display:block;width:100%"></div>
+    <div class="f"><label for="imgPhone">Customer WhatsApp number</label><input id="imgPhone" type="tel" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" autocomplete="off"></div>
+    <label class="sw" style="font-size:.85rem"><input type="checkbox" id="imgItems"> Also list the items in the message</label>
     <div class="note" id="imgMsg" style="white-space:pre-line"></div>
-    <div class="chips"><button class="btn pri" id="imgShare" type="button">Share</button><button class="btn" id="imgCopy" type="button">Copy message</button><button class="btn" id="imgSave" type="button">Download image</button><button class="btn" id="imgClose" type="button">Close</button></div>
+    <div class="chips"><button class="btn pri" id="imgWa" type="button">Open WhatsApp</button><button class="btn" id="imgSms" type="button">SMS</button><button class="btn pri" id="imgShare" type="button">Share image</button><button class="btn" id="imgCopy" type="button">Copy message</button><button class="btn" id="imgSave" type="button">Download image</button><button class="btn" id="imgClose" type="button">Close</button></div>
   </div></div>
 <script src="jspdf.umd.min.js"></script>
 <script>
@@ -1267,11 +1269,11 @@ $('#completeSale').addEventListener('click',function(){
     if(p.loose&&i.unit==='g')q=q/1000;
     var before=Number(p.stock||0);p.stock=Math.max(0,before-q);i.took=before-p.stock;
   });
-  var newSale={bill:bill,date:oldSale?oldSale.date:new Date().toISOString(),edited:oldSale?new Date().toISOString():undefined,customer:$('#cust').value.trim(),payment:$('#paymentMode').value,total:total,items:items};
+  var newSale={bill:bill,date:oldSale?oldSale.date:new Date().toISOString(),edited:oldSale?new Date().toISOString():undefined,customer:$('#cust').value.trim(),phone:$('#custPhone').value.trim(),payment:$('#paymentMode').value,total:total,items:items};
   if(!newSale.edited)delete newSale.edited;
   store.sales.push(newSale);
   persist();renderSales();drawProducts();drawDashboard();
-  toast((oldSale?'Bill '+bill+' updated. ':'Sale '+bill+' saved. ')+'Stock updated.');endEdit();showPostSale(newSale,!!oldSale);state.rows=[];state.ret=[];$('#recv').value='';$('#cust').value='';$('#billno').value='';$('#bdVal').value='';renderLines();renderRet();
+  toast((oldSale?'Bill '+bill+' updated. ':'Sale '+bill+' saved. ')+'Stock updated.');endEdit();showPostSale(newSale,!!oldSale);state.rows=[];state.ret=[];$('#recv').value='';$('#cust').value='';$('#custPhone').value='';$('#billno').value='';$('#bdVal').value='';renderLines();renderRet();
 });
 
 /* ===== EDIT SAVED BILL / PDF OF SAVED BILL ===== */
@@ -1286,7 +1288,7 @@ function showPostSale(sale,wasEdit){
 $('#psClose').addEventListener('click',function(){$('#postSale').hidden=true});
 $('#psPdf').addEventListener('click',function(){if(lastSaved)saleToPdf(lastSaved)});
 $('#psImg').addEventListener('click',function(){if(lastSaved)billImage(lastSaved)});
-$('#editCancel').addEventListener('click',function(){endEdit();state.rows=[];state.ret=[];$('#cust').value='';$('#billno').value='';$('#bdVal').value='';$('#recv').value='';renderLines();renderRet();toast('Edit cancelled. The saved bill is unchanged.')});
+$('#editCancel').addEventListener('click',function(){endEdit();state.rows=[];state.ret=[];$('#cust').value='';$('#billno').value='';$('#bdVal').value='';$('#recv').value='';$('#custPhone').value='';renderLines();renderRet();toast('Edit cancelled. The saved bill is unchanged.')});
 function editSale(bill){
   var sale=store.sales.find(function(x){return x.bill===bill});if(!sale)return;
   if(state.rows.length&&!window.confirm('The bill now on the Billing screen will be replaced. Continue?'))return;
@@ -1297,7 +1299,7 @@ function editSale(bill){
   state.ret=[];$('#exOn').checked=false;$('#exPanel').hidden=true;$('#retReason').value='';
   var sum=(sale.items||[]).reduce(function(m,it){return m+Number(it.amount||0)},0),diff=Math.round((sum-sale.total)*100)/100;
   if(diff>0.5){$('#bdType').value='flat';$('#bdVal').value=diff}else{$('#bdVal').value=''}
-  $('#cust').value=sale.customer||'';$('#paymentMode').value=sale.payment||'Cash';$('#billno').value=sale.bill;$('#recv').value='';
+  $('#cust').value=sale.customer||'';$('#custPhone').value=sale.phone||'';$('#paymentMode').value=sale.payment||'Cash';$('#billno').value=sale.bill;$('#recv').value='';
   state.editBill=bill;$('#editText').textContent='Editing bill '+bill+'.';$('#editBanner').hidden=false;$('#postSale').hidden=true;
   $('#completeSale').textContent='Update bill';
   renderLines();renderRet();location.hash='billing';
@@ -1305,9 +1307,18 @@ function editSale(bill){
 
 /* ===== BILL AS IMAGE ===== */
 var imgState={blob:null,file:null,msg:'',name:''};
-function billMessage(sale){
-  return 'Thank you for choosing RP Provisions and Organics.\nBill no: '+sale.bill+'\nTotal bill amount: \u20B9'+nf2.format(Number(sale.total))+'\nThank you, visit again!';
+function billMessage(sale,withItems){
+  var it='';
+  if(withItems)it='\n'+(sale.items||[]).map(function(x){return '\u2022 '+x.name+' \u00D7 '+(Math.round(Number(x.qty)*1000)/1000)+' '+x.unit+' = \u20B9'+nf2.format(Number(x.amount))}).join('\n');
+  return 'Thank you for choosing RP Provisions and Organics.\nBill no: '+sale.bill+it+'\nTotal bill amount: \u20B9'+nf2.format(Number(sale.total))+'\nThank you, visit again!';
 }
+function waNumber(raw){
+  var d=String(raw||'').replace(/\D/g,'');
+  if(d.length===11&&d[0]==='0')d=d.slice(1);
+  if(d.length===10)d='91'+d;
+  return (d.length>=11&&d.length<=15)?d:'';
+}
+function openLink(url){var a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function drawBillCanvas(sale){
   var S=2,W=760,pad=36,FONT="'Noto Sans Tamil','Segoe UI',Roboto,Arial,sans-serif";
   var items=sale.items||[],sum=items.reduce(function(m,x){return m+Number(x.amount||0)},0),adj=Math.round((Number(sale.total)-sum)*100)/100;
@@ -1349,13 +1360,24 @@ function billImage(sale){
   var cv=drawBillCanvas(sale);
   cv.toBlob(function(b){
     if(!b){toast('Could not make the image.');return}
-    imgState.blob=b;imgState.msg=billMessage(sale);imgState.name='RP-Bill-'+String(sale.bill).replace(/[^A-Za-z0-9-]/g,'')+'.png';
+    imgState.blob=b;imgState.sale=sale;$('#imgItems').checked=false;$('#imgPhone').value=sale.phone||'';imgState.msg=billMessage(sale,false);imgState.name='RP-Bill-'+String(sale.bill).replace(/[^A-Za-z0-9-]/g,'')+'.png';
     try{imgState.file=new File([b],imgState.name,{type:'image/png'})}catch(e){imgState.file=null}
     if(imgState.url)URL.revokeObjectURL(imgState.url);imgState.url=URL.createObjectURL(b);
     $('#imgPrev').src=imgState.url;$('#imgMsg').textContent=imgState.msg;
     var ov=$('#imgOv');ov.hidden=false;ov.style.display='flex';
   },'image/png');
 }
+function savePhone(){var n=waNumber($('#imgPhone').value);if(n&&imgState.sale){imgState.sale.phone=$('#imgPhone').value.trim();persist()}return n}
+$('#imgItems').addEventListener('change',function(){imgState.msg=billMessage(imgState.sale,$('#imgItems').checked);$('#imgMsg').textContent=imgState.msg});
+$('#imgWa').addEventListener('click',function(){
+  var n=savePhone();if(!n){toast('Type a valid mobile number first.');return}
+  openLink('https://wa.me/'+n+'?text='+encodeURIComponent(imgState.msg));
+  toast('WhatsApp opens with the message. Send it, then tap Share image and choose the same chat.');
+});
+$('#imgSms').addEventListener('click',function(){
+  var n=savePhone();if(!n){toast('Type a valid mobile number first.');return}
+  openLink('sms:+'+n+'?body='+encodeURIComponent(imgState.msg));
+});
 function closeImg(){var ov=$('#imgOv');ov.hidden=true;ov.style.display='none'}
 function copyMsg(){
   var t=imgState.msg;
