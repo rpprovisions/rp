@@ -374,7 +374,7 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
         <div class="den" id="den"></div>
         <div class="f" style="margin-top:.8rem"><label for="paymentMode">Payment method</label><select id="paymentMode"><option>Cash</option><option>UPI</option><option>Card</option><option>Split / Other</option></select></div>
         <div class="dlow" id="editBanner" hidden style="background:var(--gold-soft,#FBEFCF);border-color:var(--gold);color:#6b4700;margin-top:.8rem"><b id="editText"></b> <button class="btn sm" id="editCancel" type="button">Cancel edit</button></div>
-        <div class="card" id="postSale" hidden style="margin-top:.8rem;border:2px solid var(--leaf)"><b id="psText"></b><div class="chips" style="margin-top:.5rem"><button class="btn pri" id="psPdf" type="button">Save PDF</button><button class="btn" id="psClose" type="button">Close</button></div></div>
+        <div class="card" id="postSale" hidden style="margin-top:.8rem;border:2px solid var(--leaf)"><b id="psText"></b><div class="chips" style="margin-top:.5rem"><button class="btn pri" id="psImg" type="button">Share bill image</button><button class="btn" id="psPdf" type="button">Save PDF</button><button class="btn" id="psClose" type="button">Close</button></div></div>
         <div class="chips" style="margin-top:.8rem"><button class="btn pri" id="completeSale">Complete sale &amp; save</button><button class="btn" id="savePdf">Save as PDF</button><button class="btn" id="copyBill">Copy text</button></div>
         <textarea class="share" id="billText" hidden readonly aria-label="Bill text"></textarea>
         <div class="note" id="toast" role="status" style="margin-top:.5rem;min-height:1.2em"></div>
@@ -518,6 +518,12 @@ textarea.share{width:100%;height:150px;border:1px solid var(--line);border-radiu
 
 <div class="totalbar" aria-hidden="true"><span id="tbarL">Amount to pay</span><b id="tbar">₹0</b></div>
 
+<div id="imgOv" hidden style="position:fixed;inset:0;z-index:50;background:rgba(10,20,14,.72);display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px))">
+  <div style="background:var(--surface,#fff);border-radius:18px;padding:12px;max-width:440px;width:100%;max-height:100%;display:flex;flex-direction:column;gap:10px">
+    <div style="overflow:auto;border-radius:10px;border:1px solid var(--line)"><img id="imgPrev" alt="Bill image" style="display:block;width:100%"></div>
+    <div class="note" id="imgMsg" style="white-space:pre-line"></div>
+    <div class="chips"><button class="btn pri" id="imgShare" type="button">Share</button><button class="btn" id="imgCopy" type="button">Copy message</button><button class="btn" id="imgSave" type="button">Download image</button><button class="btn" id="imgClose" type="button">Close</button></div>
+  </div></div>
 <script src="jspdf.umd.min.js"></script>
 <script>
 (function(){
@@ -1279,6 +1285,7 @@ function showPostSale(sale,wasEdit){
 }
 $('#psClose').addEventListener('click',function(){$('#postSale').hidden=true});
 $('#psPdf').addEventListener('click',function(){if(lastSaved)saleToPdf(lastSaved)});
+$('#psImg').addEventListener('click',function(){if(lastSaved)billImage(lastSaved)});
 $('#editCancel').addEventListener('click',function(){endEdit();state.rows=[];state.ret=[];$('#cust').value='';$('#billno').value='';$('#bdVal').value='';$('#recv').value='';renderLines();renderRet();toast('Edit cancelled. The saved bill is unchanged.')});
 function editSale(bill){
   var sale=store.sales.find(function(x){return x.bill===bill});if(!sale)return;
@@ -1295,6 +1302,81 @@ function editSale(bill){
   $('#completeSale').textContent='Update bill';
   renderLines();renderRet();location.hash='billing';
 }
+
+/* ===== BILL AS IMAGE ===== */
+var imgState={blob:null,file:null,msg:'',name:''};
+function billMessage(sale){
+  return 'Thank you for choosing RP Provisions and Organics.\nBill no: '+sale.bill+'\nTotal bill amount: \u20B9'+nf2.format(Number(sale.total))+'\nThank you, visit again!';
+}
+function drawBillCanvas(sale){
+  var S=2,W=760,pad=36,FONT="'Noto Sans Tamil','Segoe UI',Roboto,Arial,sans-serif";
+  var items=sale.items||[],sum=items.reduce(function(m,x){return m+Number(x.amount||0)},0),adj=Math.round((Number(sale.total)-sum)*100)/100;
+  var m=document.createElement('canvas').getContext('2d');m.font='500 24px '+FONT;
+  function wrap(t,mw){var words=String(t).split(/\s+/),lines=[],cur='';words.forEach(function(w){var tt=cur?cur+' '+w:w;if(m.measureText(tt).width>mw&&cur){lines.push(cur);cur=w}else cur=tt});if(cur)lines.push(cur);return lines}
+  var rows=items.map(function(it){return {l:wrap(it.name||'Item',W-pad*2-300),it:it}});
+  var h=250+rows.reduce(function(a,r){return a+r.l.length*32+26},0)+(Math.abs(adj)>=.01?44:0)+250;
+  var cv=document.createElement('canvas');cv.width=W*S;cv.height=h*S;var c=cv.getContext('2d');c.scale(S,S);
+  c.fillStyle='#ffffff';c.fillRect(0,0,W,h);
+  c.fillStyle='#16402A';c.fillRect(0,0,W,120);
+  c.fillStyle='#E0B04A';c.font='700 15px '+FONT;c.textBaseline='alphabetic';c.fillText('BILL',pad,40);
+  c.fillStyle='#ffffff';c.font='800 32px '+FONT;c.fillText('RP Provisions and Organics',pad,82);
+  var d=new Date(sale.date);c.font='500 17px '+FONT;c.fillStyle='#CFE5D6';
+  c.fillText('Bill no: '+sale.bill+'   \u00B7   '+d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),pad,108);
+  var y=160;c.fillStyle='#16251B';
+  if(sale.customer){c.font='600 20px '+FONT;c.fillText('Customer: '+sale.customer,pad,y);y+=34}
+  c.fillStyle='#5B6C60';c.font='700 14px '+FONT;
+  c.fillText('ITEM',pad,y);c.textAlign='right';c.fillText('QTY',W-pad-210,y);c.fillText('RATE',W-pad-110,y);c.fillText('AMOUNT',W-pad,y);c.textAlign='left';
+  y+=12;c.strokeStyle='#16402A';c.lineWidth=2;c.beginPath();c.moveTo(pad,y);c.lineTo(W-pad,y);c.stroke();y+=34;
+  rows.forEach(function(r,i){
+    c.fillStyle='#16251B';c.font='500 24px '+FONT;
+    r.l.forEach(function(t,k){c.textAlign='left';c.fillText(t,pad,y+k*32)});
+    c.textAlign='right';c.font='500 22px '+FONT;
+    c.fillText((Math.round(Number(r.it.qty)*1000)/1000)+' '+r.it.unit,W-pad-210,y);
+    c.fillText(nf2.format(Number(r.it.rate)),W-pad-110,y);
+    c.font='700 24px '+FONT;c.fillText(nf2.format(Number(r.it.amount)),W-pad,y);c.textAlign='left';
+    y+=r.l.length*32-6;c.strokeStyle='#E1E8DD';c.lineWidth=1;c.beginPath();c.moveTo(pad,y+10);c.lineTo(W-pad,y+10);c.stroke();y+=36;
+  });
+  if(Math.abs(adj)>=.01){c.fillStyle='#5B6C60';c.font='500 21px '+FONT;c.fillText(adj<0?'Discount / round off':'Round off',pad,y);c.textAlign='right';c.fillText((adj<0?'- ':'+ ')+nf2.format(Math.abs(adj)),W-pad,y);c.textAlign='left';y+=44}
+  y+=4;c.fillStyle='#16402A';c.fillRect(pad,y,W-pad*2,78);
+  c.fillStyle='#ffffff';c.font='700 22px '+FONT;c.fillText('TOTAL',pad+22,y+47);
+  c.textAlign='right';c.font='800 42px '+FONT;c.fillText('\u20B9'+nf2.format(Number(sale.total)),W-pad-22,y+54);c.textAlign='left';
+  y+=110;c.fillStyle='#5B6C60';c.font='500 20px '+FONT;c.fillText('Paid by: '+(sale.payment||''),pad,y);y+=52;
+  c.fillStyle='#16251B';c.font='700 22px '+FONT;c.textAlign='center';
+  c.fillText('Thank you for choosing RP Provisions and Organics.',W/2,y);y+=34;c.font='600 22px '+FONT;c.fillStyle='#1E5A3A';c.fillText('Thank you, visit again!',W/2,y);c.textAlign='left';
+  return cv;
+}
+function billImage(sale){
+  var cv=drawBillCanvas(sale);
+  cv.toBlob(function(b){
+    if(!b){toast('Could not make the image.');return}
+    imgState.blob=b;imgState.msg=billMessage(sale);imgState.name='RP-Bill-'+String(sale.bill).replace(/[^A-Za-z0-9-]/g,'')+'.png';
+    try{imgState.file=new File([b],imgState.name,{type:'image/png'})}catch(e){imgState.file=null}
+    if(imgState.url)URL.revokeObjectURL(imgState.url);imgState.url=URL.createObjectURL(b);
+    $('#imgPrev').src=imgState.url;$('#imgMsg').textContent=imgState.msg;
+    var ov=$('#imgOv');ov.hidden=false;ov.style.display='flex';
+  },'image/png');
+}
+function closeImg(){var ov=$('#imgOv');ov.hidden=true;ov.style.display='none'}
+function copyMsg(){
+  var t=imgState.msg;
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){toast('Message copied.');return true},function(){toast('Could not copy. Select the message and copy it.');return false});
+  toast('Could not copy. Select the message and copy it.');return Promise.resolve(false);
+}
+$('#imgClose').addEventListener('click',closeImg);
+$('#imgCopy').addEventListener('click',copyMsg);
+$('#imgSave').addEventListener('click',function(){
+  if(dl&&typeof dl.save==='function'&&imgState.blob){imgState.blob.arrayBuffer().then(function(ab){return dl.save({filename:imgState.name,data:ab})}).then(function(){toast('Image saved.')},function(){});return}
+  var a=document.createElement('a');a.href=imgState.url;a.download=imgState.name;document.body.appendChild(a);a.click();a.remove();toast('Image download started.');
+});
+$('#imgShare').addEventListener('click',function(){
+  var f=imgState.file;
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    copyMsg();
+    navigator.share({files:[f],text:imgState.msg,title:'RP Provisions bill'}).then(function(){toast('If the message did not appear, paste it. It is copied.')},function(){});
+  }else{
+    copyMsg().then(function(){toast('Sharing not supported here. Image: use Download image. Message is copied.')});
+  }
+});
 function deliverPdf(doc,name){
   if(dl&&typeof dl.save==='function'){
     try{dl.save({filename:name,data:doc.output('arraybuffer')}).then(function(){toast('PDF saved.')},function(){doc.save(name)})}catch(e){doc.save(name)}
@@ -1370,8 +1452,9 @@ function renderSales(){
     });
     var act=document.createElement('div');act.className='chips';act.style.marginTop='.6rem';db.style.marginTop='0';
     var eb=document.createElement('button');eb.className='btn sm pri';eb.type='button';eb.textContent='Edit';eb.addEventListener('click',function(){editSale(s.bill)});
+    var ib=document.createElement('button');ib.className='btn sm pri';ib.type='button';ib.textContent='Share image';ib.addEventListener('click',function(){billImage(s)});
     var pb=document.createElement('button');pb.className='btn sm';pb.type='button';pb.textContent='Save PDF';pb.addEventListener('click',function(){saleToPdf(s)});
-    act.appendChild(eb);act.appendChild(pb);act.appendChild(db);dc.appendChild(act);dr.appendChild(dc);
+    act.appendChild(ib);act.appendChild(eb);act.appendChild(pb);act.appendChild(db);dc.appendChild(act);dr.appendChild(dc);
     tr.addEventListener('click',function(){dr.hidden=!dr.hidden;tr.setAttribute('aria-expanded',dr.hidden?'false':'true')});
     body.appendChild(tr);body.appendChild(dr);
   });
